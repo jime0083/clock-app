@@ -77,10 +77,23 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
 
   // Handle user authentication changes
   useEffect(() => {
+    // Problem 63: if this effect is superseded (deps change again) before its
+    // async work finishes, the stale run's final setIsLoading(false) must not
+    // overwrite the new run's setIsLoading(true) — guard it with this flag,
+    // flipped by the cleanup function below.
+    let isCancelled = false;
+
     const handleAuthChange = async () => {
       if (!isInitialized) return;
 
       if (isAuthenticated && user?.uid) {
+        // Problem 63: a prior run of this effect (e.g. while Firebase auth
+        // was still restoring) may have already set isLoading to false for
+        // an unauthenticated state. Reset it to true before confirming the
+        // now-logged-in user's subscription, so screens gated on
+        // isSubscriptionLoading (src/utils/appScreen.ts) don't briefly show
+        // the paywall while RevenueCat is still being checked.
+        setIsLoading(true);
         try {
           await setRevenueCatUserId(user.uid);
           await refreshSubscriptionStatus();
@@ -93,14 +106,27 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
         }
       } else {
         await logoutRevenueCat();
-        setIsSubscribed(false);
-        setPlanType('none');
-        setOfferings(null);
+        // Problem 63: if the user logged back in while this (now-stale)
+        // unauthenticated run was still awaiting logoutRevenueCat, applying
+        // these resets would overwrite the newer, authenticated run's result
+        // (e.g. isSubscribed flips back to false after it was correctly set
+        // to true). Skip them once superseded.
+        if (!isCancelled) {
+          setIsSubscribed(false);
+          setPlanType('none');
+          setOfferings(null);
+        }
       }
-      setIsLoading(false);
+      if (!isCancelled) {
+        setIsLoading(false);
+      }
     };
 
     handleAuthChange();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [isAuthenticated, user?.uid, isInitialized]);
 
   // 復帰時(AppState が active になったとき)の有効期限・状態の保存(requirements.md

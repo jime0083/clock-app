@@ -33,40 +33,7 @@
 
 ※ Phase 31(初回設定の流れ)は 2026-12-31 完了し archive.txt へ移動
 
-=====================================
-Phase 32: 課金切れ(Problem 57)
-=====================================
-
-[x] 32-1 有効期限を Firestore に保存  【重】
-    内容: 起動時・復帰時・購入時・復元時に、RevenueCat の entitlement(Okiroya Pro)の状態・有効期限・プランを users.subscription
-          (isActive・expiresAt・plan)に保存する。firestore.rules が本人の subscription の書き込みを許すか確認し、必要なら直す
-    完了条件: (1) 4つのタイミングで保存されるテスト (2) 期限が無い(未購入)場合に isActive=false・expiresAt=null
-              (3) ルールを変えた場合はエミュレータのルールテストが通る (4) 型チェック・lint・Jest が通る
-    ※完了(2026-12-31): レビューPASS(purchaseService.syncSubscriptionToFirestore を起動/ログイン・復帰・購入・復元で呼ぶ。有効な entitlement が無ければ isActive=false・expiresAt=null・plan=null。保存失敗で動きは止めない。firestore.rules は変更不要(本人の書き込みは許可済み)。通知から開いたときも復帰で保存されるのでサーバーの3日の猶予の前提が成り立つ。tsc OK・lint 61件・Jest 31スイート462件)
-
-[x] 32-2 課金切れのときは課金画面のみ  【普通】
-    内容: App.tsx の画面の判定に、初回設定済み かつ 課金が有効でない かつ 管理者でない 場合の課金画面を足す(初回⑤の SubscriptionStep を再利用。見た目は変えない)。
-          購入・復元に成功したらホームへ。判定は起動時と復帰時に行う
-    完了条件: (1) 課金切れで課金画面だけが出る (2) 管理者は課金切れでもホーム (3) 購入・復元成功でホームへ
-              (4) 型チェック・lint・Jest が通る
-    ※完了(2026-12-31): レビューPASS(画面の判定を src/utils/appScreen.ts の getScreenToShow に切り出し、スクワット画面 → 課金の読み込み中はローディング → 未課金なら SubscriptionExpiredScreen(初回⑤ を再利用)→ ホーム。復帰時に refreshSubscriptionStatus。tsc OK・lint 61件・Jest 31スイート462件)。レビュー指摘: ログイン直後に一瞬課金画面が出うる → Problem 63・32-5。購入・復元の処理が SetupScreen と重複(範囲外のため報告のみ)
-
-[x] 32-3 サーバー: checkAlarms の課金判定  【重】
-    内容: checkAlarms の通知・再通知の対象を「subscription.expiresAt + 3日 が現在より後 または adminUsers に登録」に絞る。判定は共通の関数にする
-    完了条件: (1) 期限内・猶予内・猶予切れ・未保存・管理者 の5通りのテスト (2) functions のビルド・Jest が通る
-    ※完了(2026-12-31): レビューPASS(isUserSubscribed・getAdminUserIds を export。expiresAt+3日で判定・管理者は adminUsers の uid フィールド・adminUsers は1回の実行で1回だけ読む・Timestamp 以外が来ても例外にならない。本物の checkAlarms で5通りのテスト。functions build OK・Jest 3スイート37件)。adminUsers の読み込みが失敗するとその回の checkAlarms は全体が失敗する(users の読み込み失敗と同じ扱い。毎分の再実行で回復)
-
-[x] 32-4 サーバー: checkSquatCompletion の課金判定  【重】
-    ※開始前確認: 32-3 完了(共通の判定関数を使う)
-    内容: checkSquatCompletion の投稿の条件に 32-3 の判定を足す。寝坊の加算(30-6)は課金切れの人には行わない(アラームの通知も送らないため)
-    完了条件: (1) 猶予切れの人は投稿も加算もされないテスト (2) 管理者は投稿されるテスト (3) functions のビルド・Jest が通る
-    ※完了(2026-12-31): レビューPASS(実行の最初に getAdminUserIds を1回、ループの先頭(加算・投稿より前)で isUserSubscribed が false なら continue。課金切れの人の stats 等に書き込みなし。本物の checkSquatCompletion でテスト。functions build OK・Jest 3スイート39件)。注: 課金切れの前に端末に予約済みのローカル通知で鳴った場合もサーバーは数えない(3-5 の意図どおり)
-
-[ ] 32-5 ログイン直後に一瞬課金画面が出る問題(Problem 63)  【普通】
-    内容: SubscriptionContext の handleAuthChange で、ログイン済みになったときは最初に isLoading を true にしてから RevenueCat の確認(setRevenueCatUserId → refreshSubscriptionStatus …)を行い、
-          終わったら false にする。未ログインの間に false になった値が、ログイン後の確認が終わるまで残らないようにする。公開している値の形は変えない
-    完了条件: (1) 未ログイン → ログインに変わったとき、課金状態の確認が終わるまで isLoading が true であるテスト
-              (2) 確認が終わったら isLoading が false になり isSubscribed が結果どおりになるテスト (3) 型チェック・lint・Jest が通る
+※ Phase 32(課金切れ)は 2026-12-31 完了し archive.txt へ移動
 
 =====================================
 Phase 33: アラーム - AlarmKit(Problem 56)

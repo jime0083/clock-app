@@ -201,3 +201,103 @@ describe('SubscriptionContext - syncSubscriptionToFirestore at the four timings 
     expect(mockSyncSubscriptionToFirestore).not.toHaveBeenCalled();
   });
 });
+
+describe('SubscriptionContext - isLoading while confirming login (32-5 / Problem 63)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockInitializePurchases.mockResolvedValue(undefined);
+    mockSetRevenueCatUserId.mockResolvedValue(undefined);
+    mockLogoutRevenueCat.mockResolvedValue(undefined);
+    mockCheckSubscriptionStatus.mockResolvedValue(true);
+    mockGetActivePlanType.mockResolvedValue('monthly');
+    mockGetOfferings.mockResolvedValue(null);
+    mockSyncSubscriptionToFirestore.mockResolvedValue(undefined);
+  });
+
+  it("keeps isLoading true while the just-logged-in user's subscription is being confirmed", async () => {
+    // Starts unauthenticated (e.g. Firebase auth still restoring) -> isLoading settles to false.
+    mockUseAuth.mockReturnValue({ user: null, isAuthenticated: false });
+
+    const { result, rerender } = renderHook(() => useSubscription(), {
+      wrapper: SubscriptionProvider,
+    });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    // Hold setRevenueCatUserId pending so we can observe the in-between state
+    // once the user becomes authenticated.
+    let resolveSetUserId: () => void = () => {};
+    mockSetRevenueCatUserId.mockImplementation(
+      () =>
+        new Promise<void>(resolve => {
+          resolveSetUserId = resolve;
+        })
+    );
+
+    mockUseAuth.mockReturnValue({ user: { uid: 'user-1' }, isAuthenticated: true });
+    rerender({});
+
+    await waitFor(() => {
+      expect(mockSetRevenueCatUserId).toHaveBeenCalledWith('user-1');
+    });
+
+    // (1) Must stay true until the RevenueCat-derived confirmation finishes -
+    // otherwise appScreen.getScreenToShow could show the paywall briefly.
+    expect(result.current.isLoading).toBe(true);
+
+    resolveSetUserId();
+
+    // (2) Once confirmation finishes, isLoading goes false and isSubscribed
+    // reflects the real result.
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(result.current.isSubscribed).toBe(true);
+  });
+
+  it('does not let a stale unauthenticated run overwrite isLoading after a newer login run starts', async () => {
+    // logoutRevenueCat (the unauthenticated branch) resolves slowly, so it
+    // can finish *after* the next (authenticated) run has already set
+    // isLoading back to true.
+    let resolveLogout: () => void = () => {};
+    mockLogoutRevenueCat.mockImplementation(
+      () =>
+        new Promise<void>(resolve => {
+          resolveLogout = resolve;
+        })
+    );
+    mockUseAuth.mockReturnValue({ user: null, isAuthenticated: false });
+
+    const { result, rerender } = renderHook(() => useSubscription(), {
+      wrapper: SubscriptionProvider,
+    });
+
+    await waitFor(() => {
+      expect(mockLogoutRevenueCat).toHaveBeenCalled();
+    });
+
+    // Switch to authenticated before the pending logout call resolves.
+    mockUseAuth.mockReturnValue({ user: { uid: 'user-1' }, isAuthenticated: true });
+    rerender({});
+
+    await waitFor(() => {
+      expect(mockSetRevenueCatUserId).toHaveBeenCalledWith('user-1');
+    });
+    expect(result.current.isLoading).toBe(true);
+
+    // The stale unauthenticated run finally resolves - it must not flip
+    // isLoading back to false while the newer, authenticated run is still
+    // confirming the subscription.
+    resolveLogout();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(result.current.isLoading).toBe(true);
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(result.current.isSubscribed).toBe(true);
+  });
+});
