@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
 import { startXAuth, revokeXToken } from '@/services/xAuthService';
-import { updateSNSConnection } from '@/services/userService';
+import { updateSNSConnection, clearXConnectionAndConsent } from '@/services/userService';
 import { useAuth } from '@/contexts/AuthContext';
-import { SNSConnection, defaultSNSConnection } from '@/types/firestore';
+import { SNSConnection } from '@/types/firestore';
 
 // NOTE: X tokens are stored in Firestore only (single source of truth).
 // Token refresh is performed exclusively by the server (checkSquatCompletion)
@@ -90,8 +90,10 @@ export const useXAuth = (): UseXAuthReturn => {
           await revokeXToken(currentConnection.accessToken);
         }
 
-        // Clear connection in Firestore
-        await updateSNSConnection(user.uid, 'x', defaultSNSConnection);
+        // Clear the connection and revoke the auto-post consent together
+        // in one Firestore update, so a write failure can't leave consent
+        // ON with no connection (Problem 62 / 31-6)
+        await clearXConnectionAndConsent(user.uid);
 
         setConnection(null);
 

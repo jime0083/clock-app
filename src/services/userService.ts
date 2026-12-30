@@ -365,6 +365,27 @@ export const disconnectX = async (uid: string): Promise<void> => {
   }
 };
 
+/**
+ * Reset the X connection and revoke the auto-post consent together, in a
+ * single Firestore update. A disconnect must never leave
+ * settings.autoPostConsent at true while snsConnections.x is cleared —
+ * writing both fields in one updateDoc call means they always succeed or
+ * fail together, so a write failure can't leave consent ON with no
+ * connection (Problem 62 / 31-6).
+ */
+export const clearXConnectionAndConsent = async (uid: string): Promise<void> => {
+  try {
+    const userRef = doc(db, 'users', uid);
+    await updateDoc(userRef, {
+      'snsConnections.x': defaultSNSConnection,
+      'settings.autoPostConsent': false,
+    });
+  } catch (error) {
+    console.error('Error clearing X connection and consent:', error);
+    throw error;
+  }
+};
+
 // ===== Subscription =====
 
 export const getSubscriptionStatus = async (uid: string): Promise<SubscriptionStatus | null> => {

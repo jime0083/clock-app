@@ -1,5 +1,5 @@
 import { renderHook, act } from '@testing-library/react-native';
-import { defaultSNSConnection, SNSConnection } from '@/types/firestore';
+import { SNSConnection } from '@/types/firestore';
 
 const mockStartXAuth = jest.fn();
 const mockRevokeXToken = jest.fn();
@@ -9,8 +9,10 @@ jest.mock('@/services/xAuthService', () => ({
 }));
 
 const mockUpdateSNSConnection = jest.fn();
+const mockClearXConnectionAndConsent = jest.fn();
 jest.mock('@/services/userService', () => ({
   updateSNSConnection: (...args: unknown[]) => mockUpdateSNSConnection(...args),
+  clearXConnectionAndConsent: (...args: unknown[]) => mockClearXConnectionAndConsent(...args),
 }));
 
 jest.mock('@/contexts/AuthContext', () => ({
@@ -33,6 +35,7 @@ describe('useXAuth', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUpdateSNSConnection.mockResolvedValue(undefined);
+    mockClearXConnectionAndConsent.mockResolvedValue(undefined);
   });
 
   it('exposes the profile image URL and @username right after a successful connectX()', async () => {
@@ -87,7 +90,7 @@ describe('useXAuth', () => {
     expect(mockUpdateSNSConnection).not.toHaveBeenCalled();
   });
 
-  it('clears the exposed connection after a successful disconnectX()', async () => {
+  it('clears the exposed connection after a successful disconnectX() and resets the auto-post consent in the same write', async () => {
     const connection = buildConnection();
     mockStartXAuth.mockResolvedValue({ success: true, connection });
     mockRevokeXToken.mockResolvedValue(true);
@@ -99,15 +102,38 @@ describe('useXAuth', () => {
     });
     expect(result.current.connection).not.toBeNull();
 
+    let success = false;
     await act(async () => {
-      await result.current.disconnectX(connection);
+      success = await result.current.disconnectX(connection);
     });
 
-    expect(mockUpdateSNSConnection).toHaveBeenCalledWith(
-      'test-user-123',
-      'x',
-      defaultSNSConnection
-    );
+    expect(success).toBe(true);
+    // 連携のリセットと settings.autoPostConsent の OFF を同じ更新でまとめて書く(Problem 62 / 31-6)
+    expect(mockClearXConnectionAndConsent).toHaveBeenCalledWith('test-user-123');
     expect(result.current.connection).toBeNull();
+  });
+
+  it('does not clear the exposed connection when the disconnect write fails (no half-done state)', async () => {
+    const connection = buildConnection();
+    mockStartXAuth.mockResolvedValue({ success: true, connection });
+    mockRevokeXToken.mockResolvedValue(true);
+    mockClearXConnectionAndConsent.mockRejectedValue(new Error('firestore error'));
+
+    const { result } = renderHook(() => useXAuth());
+
+    await act(async () => {
+      await result.current.connectX();
+    });
+
+    let success = true;
+    await act(async () => {
+      success = await result.current.disconnectX(connection);
+    });
+
+    expect(success).toBe(false);
+    expect(result.current.error).toBe('firestore error');
+    // 失敗時は connection・settings.autoPostConsent のどちらも書き換わらない
+    // (connection はクリアされず直前の値のまま残る)
+    expect(result.current.connection).not.toBeNull();
   });
 });

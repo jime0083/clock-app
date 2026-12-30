@@ -29,6 +29,7 @@ import {
   updateSNSConnection,
   updateXConnection,
   disconnectX,
+  clearXConnectionAndConsent,
   getSubscriptionStatus,
   updateSubscriptionStatus,
 } from '../../services/userService';
@@ -404,6 +405,32 @@ describe('userService', () => {
       mockUpdateDoc.mockRejectedValue(new Error('firestore error'));
 
       await expect(disconnectX('uid-1')).rejects.toThrow('firestore error');
+    });
+
+    it('clearXConnectionAndConsent should reset the X connection and settings.autoPostConsent in a single updateDoc call (Problem 62 / 31-6)', async () => {
+      await clearXConnectionAndConsent('uid-1');
+
+      // 1回の updateDoc にまとめて書く(片方だけ失敗する余地をなくす)
+      expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
+      expect(mockUpdateDoc).toHaveBeenCalledWith(expect.anything(), {
+        'snsConnections.x': {
+          connected: false,
+          accessToken: null,
+          refreshToken: null,
+          connectedAt: null,
+          username: null,
+          profileImageUrl: null,
+        },
+        'settings.autoPostConsent': false,
+      });
+    });
+
+    it('clearXConnectionAndConsent should rethrow on error without a partial write (no separate call succeeds)', async () => {
+      mockUpdateDoc.mockRejectedValue(new Error('firestore error'));
+
+      await expect(clearXConnectionAndConsent('uid-1')).rejects.toThrow('firestore error');
+      // 失敗時も呼び出しは1回だけ(連携のリセットと許可のOFFを別々の書き込みに分けていない)
+      expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     });
   });
 

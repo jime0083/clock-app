@@ -71,11 +71,12 @@ Phase 31: 初回設定の流れ(Problem 57)
     完了条件: (1) 再連携で確認画面と投稿の許可が出る (2) 「このアカウントで連携」→ 許可/拒否で新しいアカウントに置き換わり、settings.autoPostConsent が選んだ値になる
               (3) 取り消し・失敗では旧連携・旧の許可のまま (4) 型チェック・lint・Jest が通る
 
-[ ] 31-6 X の連携を解除したら投稿の許可を OFF にする(Problem 62)  【重】
+[x] 31-6 X の連携を解除したら投稿の許可を OFF にする(Problem 62)  【重】
     内容: 連携の解除(useXAuth の disconnectX、または SNS連携設定の解除の処理)で、snsConnections.x のリセットと同時に settings.autoPostConsent を false にする。
           メニュー・SNS連携設定のスイッチは、未連携のとき OFF の表示になる(useAutoPostConsent の読み込みで反映)
     完了条件: (1) 解除で settings.autoPostConsent が false になるテスト (2) 解除の保存に失敗したときに許可だけ OFF になる中途半端な状態にならない(同じ更新でまとめて書く)
               (3) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(userService.clearXConnectionAndConsent で snsConnections.x のリセットと autoPostConsent=false を1回の updateDoc で書く・トークン取り消しの順番と解除の UI は変更なし・メニュー/SNS連携設定は開くたびに読み直すので OFF で表示・tsc OK・lint 61件・Jest 27スイート426件)
 
 =====================================
 Phase 32: 課金切れ(Problem 57)
