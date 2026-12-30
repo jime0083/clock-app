@@ -9,14 +9,6 @@
     "decline": "Don't agree (no auto-posting)",
     "settingLabel": "Auto-post to X when I oversleep"
   },
-  "demo": {
-    "postPenalty": "Demo: Test oversleep penalty post",
-    "posting": "Posting...",
-    "postSuccessTitle": "Posted",
-    "postSuccessMessage": "An oversleep penalty post was sent to the connected X account. Please check the post on X.",
-    "postFailTitle": "Post failed",
-    "postFailMessage": "Failed to post to X. Please check the X connection status or the API credit balance."
-  },
   "common": {
     "ok": "OK",
     "cancel": "Cancel",

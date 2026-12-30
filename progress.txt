@@ -50,9 +50,10 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
               (2) Google / Apple ログインのテストが通る (3) 型チェック・lint・Jest が通る
     ※完了(2026-12-30): レビューPASS(デモ関連の参照0件・ログイン画面のスタイル無変更・authFlow 12件・tsc OK・lint 64件・Jest 22スイート396件)。.env の DEMO_ACCOUNT_* はユーザーが削除済み
 
-[ ] 30-3 ホームのデモ投稿ボタンの削除  【普通】
+[x] 30-3 ホームのデモ投稿ボタンの削除  【普通】
     内容: HomeScreen の「デモ: 寝坊ペナルティ投稿」ボタンと handleDemoPenaltyPost・isDemoPosting、ja/en の demo.* を削除する。ほかのホームの見た目は変えない
     完了条件: (1) HomeScreen と locales に demoPenaltyPost・demo.* の参照が無い (2) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(デモ関連のみ削除・他の要素とスタイルは無変更・JSON 妥当・tsc OK・lint 64件・Jest 23スイート403件)
 
 [x] 30-4 demoPenaltyPost 関数の削除  【重】
     内容: functions/src/index.ts の onCall demoPenaltyPost とテストを削除する(本番からの削除は manual-work Work 10 のデプロイで行う)

@@ -9,14 +9,6 @@
     "decline": "同意しない（自動投稿しない）",
     "settingLabel": "寝坊時にXへ自動投稿する"
   },
-  "demo": {
-    "postPenalty": "デモ: 寝坊ペナルティ投稿をテスト",
-    "posting": "投稿中...",
-    "postSuccessTitle": "投稿しました",
-    "postSuccessMessage": "連携中のXアカウントに寝坊ペナルティ投稿を送信しました。Xで投稿をご確認ください。",
-    "postFailTitle": "投稿に失敗しました",
-    "postFailMessage": "Xへの投稿に失敗しました。X連携状態またはAPIクレジット残量をご確認ください。"
-  },
   "common": {
     "ok": "OK",
     "cancel": "キャンセル",
