@@ -42,11 +42,12 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
               (2) autoPost.examplePost・penalty.postText が 3-4 の文面と一致 (3) i18n のテスト・型チェック・lint が通る
               (4) okiroya-store-check が PASS
 
-[ ] 30-2 審査用デモログインの削除  【重】
+[x] 30-2 審査用デモログインの削除  【重】
     内容: LoginScreen の隠し操作(7回タップ)、authService の signInDemo / isDemoSignInAvailable、app.config.ts の extra.demo、
           .env.example の DEMO_ACCOUNT_* を削除する。ログイン画面の見た目は変えない
     完了条件: (1) コードに signInDemo・isDemoSignInAvailable・extra.demo・DEMO_ACCOUNT の参照が無い
               (2) Google / Apple ログインのテストが通る (3) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(デモ関連の参照0件・ログイン画面のスタイル無変更・authFlow 12件・tsc OK・lint 64件・Jest 22スイート396件)。.env の DEMO_ACCOUNT_* はユーザーが削除済み
 
 [ ] 30-3 ホームのデモ投稿ボタンの削除  【普通】
     内容: HomeScreen の「デモ: 寝坊ペナルティ投稿」ボタンと handleDemoPenaltyPost・isDemoPosting、ja/en の demo.* を削除する。ほかのホームの見た目は変えない
