@@ -9,7 +9,7 @@ import { defineString } from "firebase-functions/params";
 // X API configuration from environment
 const xClientId = defineString("X_CLIENT_ID");
 
-// API key for test-only HTTP endpoints (testAlarm / testPenalty)
+// API key for test-only HTTP endpoints (testAlarm)
 const testApiKey = defineString("TEST_API_KEY");
 
 /**
@@ -690,62 +690,6 @@ export const checkSquatCompletion = onSchedule(
     } catch (error) {
       console.error("Error checking squat completion:", error);
       throw error;
-    }
-  }
-);
-
-/**
- * HTTP endpoint for testing penalty post
- * Usage: POST /testPenalty with body: { "userId": "xxx" }
- */
-export const testPenalty = onRequest(
-  {
-    region: "asia-northeast1",
-    invoker: "public",
-    serviceAccount: "okiroya-9af3f@appspot.gserviceaccount.com",
-  },
-  async (req, res) => {
-    if (!isAuthorizedTestRequest(req)) {
-      res.status(403).send("Forbidden");
-      return;
-    }
-
-    if (req.method !== "POST") {
-      res.status(405).send("Method not allowed");
-      return;
-    }
-
-    const { userId } = req.body;
-
-    if (!userId) {
-      res.status(400).send("userId is required");
-      return;
-    }
-
-    try {
-      const userDoc = await db.collection("users").doc(userId).get();
-
-      if (!userDoc.exists) {
-        res.status(404).send("User not found");
-        return;
-      }
-
-      const userData = userDoc.data();
-      if (!userData) {
-        res.status(404).send("User data not found");
-        return;
-      }
-
-      const success = await postPenaltyTweetForUser(userId, userData);
-
-      if (success) {
-        res.status(200).send("Penalty tweet posted successfully");
-      } else {
-        res.status(500).send("Failed to post penalty tweet (X may not be connected)");
-      }
-    } catch (error) {
-      console.error("Error in testPenalty:", error);
-      res.status(500).send("Internal server error");
     }
   }
 );

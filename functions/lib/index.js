@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteUserData = exports.testPenalty = exports.checkSquatCompletion = exports.testAlarm = exports.checkAlarms = void 0;
+exports.deleteUserData = exports.checkSquatCompletion = exports.testAlarm = exports.checkAlarms = void 0;
 exports.getLocalTimeAndDay = getLocalTimeAndDay;
 const admin = __importStar(require("firebase-admin"));
 const scheduler_1 = require("firebase-functions/v2/scheduler");
@@ -43,7 +43,7 @@ const params_1 = require("firebase-functions/params");
 // robust alarm matching, default credentials, deleteUserData callable)
 // X API configuration from environment
 const xClientId = (0, params_1.defineString)("X_CLIENT_ID");
-// API key for test-only HTTP endpoints (testAlarm / testPenalty)
+// API key for test-only HTTP endpoints (testAlarm)
 const testApiKey = (0, params_1.defineString)("TEST_API_KEY");
 /**
  * Verify the x-api-key header for test-only endpoints.
@@ -607,52 +607,6 @@ exports.checkSquatCompletion = (0, scheduler_1.onSchedule)({
     catch (error) {
         console.error("Error checking squat completion:", error);
         throw error;
-    }
-});
-/**
- * HTTP endpoint for testing penalty post
- * Usage: POST /testPenalty with body: { "userId": "xxx" }
- */
-exports.testPenalty = (0, https_1.onRequest)({
-    region: "asia-northeast1",
-    invoker: "public",
-    serviceAccount: "okiroya-9af3f@appspot.gserviceaccount.com",
-}, async (req, res) => {
-    if (!isAuthorizedTestRequest(req)) {
-        res.status(403).send("Forbidden");
-        return;
-    }
-    if (req.method !== "POST") {
-        res.status(405).send("Method not allowed");
-        return;
-    }
-    const { userId } = req.body;
-    if (!userId) {
-        res.status(400).send("userId is required");
-        return;
-    }
-    try {
-        const userDoc = await db.collection("users").doc(userId).get();
-        if (!userDoc.exists) {
-            res.status(404).send("User not found");
-            return;
-        }
-        const userData = userDoc.data();
-        if (!userData) {
-            res.status(404).send("User data not found");
-            return;
-        }
-        const success = await postPenaltyTweetForUser(userId, userData);
-        if (success) {
-            res.status(200).send("Penalty tweet posted successfully");
-        }
-        else {
-            res.status(500).send("Failed to post penalty tweet (X may not be connected)");
-        }
-    }
-    catch (error) {
-        console.error("Error in testPenalty:", error);
-        res.status(500).send("Internal server error");
     }
 });
 /**
