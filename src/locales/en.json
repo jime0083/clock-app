@@ -1,4 +1,10 @@
 {
+  "accountConfirm": {
+    "title": "Connect with this account?",
+    "username": "@{{username}}",
+    "confirmButton": "Connect with this account",
+    "changeAccountButton": "Use a different account"
+  },
   "autoPost": {
     "title": "About auto-posting when you oversleep",
     "description": "If you can't stop the alarm and oversleep, a post like the one below is automatically made to your connected X account. Your followers can check whether you overslept, which helps build a better wake-up habit.",

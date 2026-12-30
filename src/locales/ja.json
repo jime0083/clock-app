@@ -1,4 +1,10 @@
 {
+  "accountConfirm": {
+    "title": "このアカウントで連携しますか？",
+    "username": "@{{username}}",
+    "confirmButton": "このアカウントで連携",
+    "changeAccountButton": "別のアカウントにする"
+  },
   "autoPost": {
     "title": "寝坊時の自動投稿について",
     "description": "アラームを止められず寝坊した場合、連携中のXアカウントに次のような投稿が自動で行われます。寝坊していないかをフォロワーがチェックでき、起床の習慣づくりを後押しします。",

@@ -52,13 +52,39 @@ jest.mock('../../services/userService', () => ({
   getUserDocument: (...args: unknown[]) => mockGetUserDocument(...args),
 }));
 
-const mockConnectX = jest.fn().mockResolvedValue(true);
-jest.mock('../../hooks/useXAuth', () => ({
-  useXAuth: () => ({
-    connectX: (...args: unknown[]) => mockConnectX(...args),
-    isConnecting: false,
-  }),
-}));
+// Simulates useXAuth's real behaviour: each successful connectX() call
+// updates `connection` (read by SetupScreen for the ⑦ account confirm step),
+// which re-renders SetupScreen just like the real hook's internal useState
+// does. The first call returns "first_user", later calls (from "別のアカウント
+// にする") return "second_user", so tests can assert the ⑦ screen shows the
+// latest account.
+let connectCallCount = 0;
+let latestSetConnection:
+  | ((connection: { username: string; profileImageUrl: string | null }) => void)
+  | null = null;
+const mockConnectX = jest.fn(async () => {
+  connectCallCount += 1;
+  const nextConnection =
+    connectCallCount === 1
+      ? { username: 'first_user', profileImageUrl: null }
+      : { username: 'second_user', profileImageUrl: null };
+  latestSetConnection?.(nextConnection);
+  return true;
+});
+jest.mock('../../hooks/useXAuth', () => {
+  const { useState } = jest.requireActual('react');
+  return {
+    useXAuth: () => {
+      const [connection, setConnection] = useState(null);
+      latestSetConnection = setConnection;
+      return {
+        connectX: () => mockConnectX(),
+        isConnecting: false,
+        connection,
+      };
+    },
+  };
+});
 
 let squatCb: (() => void) | null = null;
 jest.mock('../../services/accelerometerService', () => ({
@@ -118,7 +144,8 @@ describe('SetupScreen real order (Phase 31-1, renders the actual component)', ()
     squatCb = null;
     subscriptionState.isSubscribed = false;
     mockGetUserDocument.mockResolvedValue({ snsConnections: { x: { connected: false } } });
-    mockConnectX.mockResolvedValue(true);
+    connectCallCount = 0;
+    latestSetConnection = null;
     // SetupScreen schedules real setTimeouts (500ms/1500ms) for its step
     // transitions. `advanceTimers: true` fakes them while still letting real
     // time pass automatically, so the test doesn't leave a dangling native
@@ -142,7 +169,7 @@ describe('SetupScreen real order (Phase 31-1, renders the actual component)', ()
 
   it(
     'admins/already-subscribed users skip ⑤ straight to ⑥ x_connect (no skip/back button), ' +
-      'then reach ⑧ auto_post_consent',
+      'then reach ⑦ account_confirm and ⑧ auto_post_consent',
     async () => {
       subscriptionState.isSubscribed = true;
       await advanceToCalibrationComplete();
@@ -157,8 +184,73 @@ describe('SetupScreen real order (Phase 31-1, renders the actual component)', ()
       fireEvent.press(screen.getByText('Xと連携'));
       await waitFor(() => expect(mockConnectX).toHaveBeenCalled());
 
-      // ⑧ auto_post_consent reached after connecting
+      // ⑦ account_confirm reached after connecting, showing the connected account
       await waitFor(() => expect(screen.queryByText('Xと連携')).toBeNull(), { timeout: 2000 });
+      await waitFor(() => expect(screen.queryByText('@first_user')).toBeTruthy(), {
+        timeout: 2000,
+      });
+
+      // "このアカウントで連携" -> ⑧ auto_post_consent
+      fireEvent.press(screen.getByText('このアカウントで連携'));
+      await waitFor(() => expect(screen.queryByText('@first_user')).toBeNull(), {
+        timeout: 2000,
+      });
+    },
+    15000
+  );
+
+  it(
+    '⑦ account_confirm "別のアカウントにする" re-runs the X authorization and shows the ' +
+      'newly connected account',
+    async () => {
+      subscriptionState.isSubscribed = true;
+      await advanceToCalibrationComplete();
+
+      await waitFor(() => expect(screen.queryByText('Xと連携')).toBeTruthy(), { timeout: 5000 });
+      fireEvent.press(screen.getByText('Xと連携'));
+      await waitFor(() => expect(mockConnectX).toHaveBeenCalledTimes(1));
+
+      await waitFor(() => expect(screen.queryByText('@first_user')).toBeTruthy(), {
+        timeout: 2000,
+      });
+
+      // "別のアカウントにする" -> re-runs connectX(), staying on ⑦ with the new account
+      fireEvent.press(screen.getByText('別のアカウントにする'));
+      await waitFor(() => expect(mockConnectX).toHaveBeenCalledTimes(2));
+
+      await waitFor(() => expect(screen.queryByText('@second_user')).toBeTruthy(), {
+        timeout: 2000,
+      });
+      expect(screen.queryByText('@first_user')).toBeNull();
+    },
+    15000
+  );
+
+  it(
+    '⑦ account_confirm shows the Firestore-saved @username when X was already ' +
+      'connected before this session (no connectX() call, so useXAuth.connection is null)',
+    async () => {
+      subscriptionState.isSubscribed = true;
+      mockGetUserDocument.mockResolvedValue({
+        snsConnections: {
+          x: {
+            connected: true,
+            username: 'already_connected_user',
+            profileImageUrl: null,
+          },
+        },
+      });
+      await advanceToCalibrationComplete();
+
+      // ⑥ x_connect: already connected -> "連携済み" + "次へ" (no connectX() call)
+      await waitFor(() => expect(screen.queryByText('連携済み')).toBeTruthy(), { timeout: 5000 });
+      fireEvent.press(screen.getByText('次へ'));
+      expect(mockConnectX).not.toHaveBeenCalled();
+
+      // ⑦ account_confirm falls back to the Firestore-saved username
+      await waitFor(() => expect(screen.queryByText('@already_connected_user')).toBeTruthy(), {
+        timeout: 2000,
+      });
     },
     15000
   );

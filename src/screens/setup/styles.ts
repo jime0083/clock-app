@@ -178,6 +178,21 @@ export const styles = StyleSheet.create({
     color: Colors.textSecondary,
     textDecorationLine: 'underline',
   },
+  // Account confirm step styles (初回⑦・設定からの再連携で共通利用)
+  avatarImage: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: Colors.backgroundTertiary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  usernameText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+    marginBottom: 32,
+  },
   connectedContainer: {
     alignItems: 'center',
     gap: 16,

@@ -50,12 +50,13 @@ Phase 31: 初回設定の流れ(Problem 57)
               (3) 型チェック・lint・Jest(必要なら functions も)が通る
     ※完了(2026-12-30): レビューPASS(users/me に user.fields=profile_image_url(公式 OpenAPI で確認)・SNSConnection に profileImageUrl・useXAuth が connection を返す(connectX の boolean と即保存は変更なし)・rules/functions への影響なし・Jest 26スイート417件)。31-5 の「取り消しで旧連携に戻す」は、connectX 前の連携を保持し updateSNSConnection で戻す形で 31-5 側に実装が必要
 
-[ ] 31-3 初回⑦ アカウントの確認画面  【普通】
+[x] 31-3 初回⑦ アカウントの確認画面  【普通】
     ※開始前確認: 31-2 完了
     内容: requirements.md 4-2 の初回⑦。アイコン(無ければ人型アイコン)・@ユーザー名、「このアカウントで連携」→ ⑧、「別のアカウントにする」→ 認可のやり直し。
           今の setup の部品・スタイルを使う(frontend-design スキル使用・新しい見た目は作らない)
     完了条件: (1) ⑥ の連携成功で ⑦ が出る (2) 「このアカウントで連携」で ⑧ へ進む (3) 「別のアカウントにする」で認可をやり直す
               (4) iPhone SE 幅でボタンが隠れない(スクリーンショット) (5) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): レビューPASS(新規 XAccountConfirmStep(既存スタイル流用・人型アイコン)と SetupScreen への差し込み ⑥→⑦→⑧。連携済みで ⑦ に来た場合は Firestore の username/profileImageUrl を表示。「別のアカウントにする」で connectX をやり直し。SE 幅は ScrollView で到達可。tsc OK・lint 61件・Jest 27スイート428件)。観察: ⑥⑦ に X 連携失敗時のエラー文言を出す場所が無い(31-1 以前からの今の表示。要件 4-2 の「今の表示」と一致)。31-5 では失敗の流れの統合テストも足す
 
 [x] 31-4 メニューに自動投稿の ON/OFF を置く  【普通】+ okiroya-store-check
     内容: MenuDrawer に「寝坊時のXへの自動投稿」の ON/OFF を直接置く(今の SNS連携設定のトグルと同じ保存処理・失敗時に元に戻す)。

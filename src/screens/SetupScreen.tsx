@@ -15,6 +15,7 @@ import { styles, REQUIRED_SQUATS } from './setup/styles';
 import { TimeStep } from './setup/TimeStep';
 import { DaysStep } from './setup/DaysStep';
 import { XConnectStep } from './setup/XConnectStep';
+import { XAccountConfirmStep } from './setup/XAccountConfirmStep';
 import { CalibrationStep } from './setup/CalibrationStep';
 import { SubscriptionStep } from './setup/SubscriptionStep';
 import { AutoPostConsentStep } from './setup/AutoPostConsentStep';
@@ -24,22 +25,23 @@ interface SetupScreenProps {
 }
 
 // Setup order (requirements.md 4-2): ① alarm_time -> ② alarm_days -> ④ calibration
-// -> ⑤ subscription -> ⑥ x_connect -> ⑧ auto_post_consent -> home.
-// ③ (alarm permission) and ⑦ (account confirmation) are inserted by later tasks
-// (33-6 / 31-3) between calibration/subscription and x_connect/auto_post_consent.
+// -> ⑤ subscription -> ⑥ x_connect -> ⑦ account_confirm -> ⑧ auto_post_consent -> home.
+// ③ (alarm permission) is inserted by a later task (33-6) between calibration and
+// subscription.
 type SetupStep =
   | 'alarm_time'
   | 'alarm_days'
   | 'calibration'
   | 'subscription'
   | 'x_connect'
+  | 'account_confirm'
   | 'auto_post_consent';
 type CalibrationPhase = 'ready' | 'measuring' | 'complete';
 
 const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { connectX, isConnecting } = useXAuth();
+  const { connectX, isConnecting, connection } = useXAuth();
   const {
     isSubscribed,
     offerings,
@@ -50,6 +52,14 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
 
   const [currentStep, setCurrentStep] = useState<SetupStep>('alarm_time');
   const [isXConnected, setIsXConnected] = useState(false);
+  // 初回設定の途中でアプリを閉じて開き直した場合など、今回のセッションで
+  // connectX() を呼んでいなくても Firestore 上ではすでに X 連携済みというケースの
+  // ための、⑦ 用のアイコン・@ユーザー名のフォールバック(useXAuth の connection が
+  // 優先。無ければこちらを使う)
+  const [firestoreXAccount, setFirestoreXAccount] = useState<{
+    username: string | null;
+    profileImageUrl: string | null;
+  } | null>(null);
 
   // Alarm settings
   const [alarmTime, setAlarmTime] = useState<Date>(new Date());
@@ -74,6 +84,10 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
       try {
         const userDoc = await getUserDocument(user.uid);
         setIsXConnected(userDoc?.snsConnections?.x?.connected ?? false);
+        setFirestoreXAccount({
+          username: userDoc?.snsConnections?.x?.username ?? null,
+          profileImageUrl: userDoc?.snsConnections?.x?.profileImageUrl ?? null,
+        });
       } catch (error) {
         console.error('Error checking X connection:', error);
       }
@@ -145,9 +159,16 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
     if (success) {
       setIsXConnected(true);
       setTimeout(() => {
-        setCurrentStep('auto_post_consent');
+        setCurrentStep('account_confirm');
       }, 500);
     }
+  };
+
+  // 初回⑦「別のアカウントにする」: ⑥の認可をやり直す(useXAuth の connection が
+  // 更新されるので、成功すれば現在の画面(account_confirm)に新しいアカウントが表示される。
+  // 取り消し・失敗では connection は更新されないため、前のアカウントの表示のまま)
+  const handleChangeAccount = async () => {
+    await connectX();
   };
 
   // Calibration functions
@@ -282,7 +303,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
 
   // After the subscription step, move on to X connection (Phase 31: requirements.md
   // 4-2 order is alarm_time -> alarm_days -> calibration -> subscription -> x_connect
-  // -> auto_post_consent -> home).
+  // -> account_confirm -> auto_post_consent -> home).
   const goToXConnect = () => setCurrentStep('x_connect');
 
   const handleAutoPostConsent = async (agreed: boolean) => {
@@ -402,7 +423,19 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
             isXConnected={isXConnected}
             isConnecting={isConnecting}
             onConnect={handleConnectX}
-            onNext={() => setCurrentStep('auto_post_consent')}
+            onNext={() => setCurrentStep('account_confirm')}
+          />
+        );
+      case 'account_confirm':
+        return (
+          <XAccountConfirmStep
+            username={connection?.username ?? firestoreXAccount?.username ?? null}
+            profileImageUrl={
+              connection?.profileImageUrl ?? firestoreXAccount?.profileImageUrl ?? null
+            }
+            isBusy={isConnecting}
+            onConfirm={() => setCurrentStep('auto_post_consent')}
+            onChangeAccount={handleChangeAccount}
           />
         );
       case 'auto_post_consent':
