@@ -2082,6 +2082,14 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
+### progress 33-1 の調査結果 (a)(b)(2026-12-31)
+- (a) 繰り返し予約(Alarm.Schedule.relative)で秒は指定できない【確認済み】。Relative.Time は hour・minute だけ。Schedule は fixed(Date) と relative(Relative: time + repeats(.weekly([Weekday]) / .never))の2種類
+  - 出典: Xcode 27.3 の iPhoneOS SDK の AlarmKit.swiftinterface、WWDC25 Session 230(https://developer.apple.com/videos/play/wwdc2025/230/)、https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit
+  - → 30秒おきの予備(+30秒〜+4分30秒)は Schedule.fixed(Date)(1回限り)で予約するしかない
+- (b) 同時に予約できる件数には上限がある(AlarmManager.AlarmError.maximumLimitReached: "A maximum number of alarms is already scheduled.")が、具体的な件数は公式に記載が無い【件数は未確認】
+  - 出典: 同 swiftinterface、https://developer.apple.com/documentation/alarmkit/alarmmanager/alarmerror/maximumlimitreached
+- (c) alarm.caf を AlertSound.named で鳴らせるか: manual-work Work 9(実機)の結果待ち
+
 ## Problem 57: App Store審査 Guideline 1.1.1 再却下 - 寝坊の自動SNS投稿が「社会的圧力の仕組み」として中傷的と判断 (2026-12-30)
 
 ### 症状
@@ -2268,3 +2276,22 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ### 対応
 - progress 32-5: ログイン済みになったら最初に isLoading を true にし、確認が終わってから false にする
+
+---
+
+## Problem 64: Xcode 27.3 でビルドしたアプリが iPhone(新しい iOS)で起動画面から進まない(2026-12-31)
+
+### 症状
+- ユーザーが manual-work Work 9 のため Xcode でアプリを iPhone に入れて起動したところ、アイコンの画面から進まない
+- Xcode のログ: `Application failed to launch: UIScene life cycle is required for apps built with this SDK.`(Thread 1: EXC_BREAKPOINT、_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption)
+
+### 原因
+- Xcode 27.3(iOS 27 SDK)でビルドしたアプリは、UIKit のシーンのライフサイクル(UIApplicationSceneManifest・SceneDelegate)を採用していないと起動できない
+- オキロヤの ios/app/AppDelegate.swift は Expo SDK 55 のテンプレートのまま、AppDelegate で UIWindow を作る古い形
+- 29-3 のシミュレータでの起動確認は iOS 18.6 のシミュレータで行ったため、この決まりが強制されず気づけなかった
+- 合格タイマーは Expo SDK 57 の expo-build-properties の ios.enableSceneSupport で対応しているが、この機能は SDK 57.0.23 以降(ExpoAppSceneDelegate がネイティブ側に入った版)にしか無く、オキロヤ(Expo SDK 55・expo-build-properties 55.0.18)では使えない
+
+### 対応(2026-12-31)
+- 当面: このパソコンにある Xcode 26.5(/Applications/Xcode.app・iOS 26.5 SDK)でビルドする。この決まりは「新しい SDK でビルドしたアプリ」にだけかかるため、iOS 27 の iPhone でも起動する見込み(Work 9 で確かめる)
+- 提出の条件(Apple 公式 https://developer.apple.com/news/upcoming-requirements/ 2026-12-31 確認): 2026-04-28 以降は Xcode 26 以降・iOS 26 SDK でのビルドが必要。Xcode 27 の SDK を必須とする告知はまだ無い → Xcode 26.5 で提出できる
+- 将来: Xcode 27 の SDK が必須になる前に、シーンのライフサイクルに対応する(Expo SDK 57 以降への更新、または SDK 55 用の自前の対応)。progress.txt の「将来的に実装する機能」に記録

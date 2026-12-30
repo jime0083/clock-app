@@ -81,11 +81,15 @@ Phase 33: アラーム - AlarmKit(Problem 56)
     完了条件: (1) iOS 26 以上で許可するまで ④ へ進めない (2) iOS 17〜25 で案内と「次へ」が出る (3) 戻るで ② へ
               (4) 型チェック・lint・Jest が通る (5) okiroya-store-check が PASS
 
-[ ] 33-7 ホームのマナーモードの案内(iOS 17〜25)と試作パネルの削除  【軽】+ okiroya-store-check
-    内容: iOS 17〜25 の端末だけ、ホームに「マナーモード中はアラームが鳴りません」の1行を今のカードのスタイルで出す。
-          開発用の試作パネル(src/components/dev/AlarmKitPocPanel.tsx と HomeScreen の表示)を削除する
-    完了条件: (1) iOS 17〜25 だけ案内が出るテスト (2) AlarmKitPocPanel の参照が無い (3) 型チェック・lint・Jest が通る
-              (4) okiroya-store-check が PASS
+[x] 33-7a ホームのマナーモードの案内(iOS 17〜25)  【軽】+ okiroya-store-check
+    内容: iOS 17〜25 の端末だけ、ホームに「マナーモード中はアラームが鳴りません」の1行を今のカードのスタイルで出す(2026-12-31 に 33-7 から分割。Work 9 と並行して進めるため)
+    完了条件: (1) iOS 17〜25 だけ案内が出るテスト (2) 型チェック・lint・Jest が通る (3) okiroya-store-check が PASS
+    ※完了(2026-12-31): 【軽】メインが差分とテストを確認・okiroya-store-check PASS(SilentModeNoticeCard を AlarmCard の直後に追加。判定は isAlarmKitAvailable と Platform.OS で行う純粋関数 shouldShowSilentModeNotice。既存のカードのスタイルを流用。文言 home.silentModeNotice は初回③と同じ。tsc OK・lint 61件・Jest 33スイート470件)
+
+[ ] 33-7b 試作パネルの削除  【軽】
+    ※開始前確認: manual-work Work 9 完了(Work 9 で試作パネルを使うため)
+    内容: 開発用の試作パネル(src/components/dev/AlarmKitPocPanel.tsx と HomeScreen の表示)を削除する
+    完了条件: (1) AlarmKitPocPanel の参照が無い (2) 型チェック・lint・Jest が通る
 
 =====================================
 Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
@@ -126,3 +130,7 @@ Phase 28: ビルド・提出 ※ Phase 27 完了後
 - [ ] アラームを鳴らす日をユーザーが選べる機能(2026-12-30 ユーザーからのメモ)
   ※ 今のアプリにも「曜日を選ぶ」機能(初回設定 ② の曜日・アラーム設定)はある。今回の機能が、特定の日付を選ぶ・休みの日を指定する・祝日を除くなど、
      今の曜日選択と何が違うのかを着手前に確認する(合格タイマーの「休みの曜日」の仕様 /Users/jime0083/gokaku/requirements.md 11 も参考になる)
+
+- [ ] UIKit のシーンのライフサイクルへの対応(Problem 64。2026-12-31 追加)
+  ※ Xcode 27 の SDK でビルドしたアプリは、シーンのライフサイクルに対応していないと起動できない。今は Xcode 26.5 でビルドしているので不要だが、Apple が Xcode 27 の SDK を提出の条件にする前(例年 4 月ごろ)に対応が必要
+  ※ 方法の候補: Expo SDK 57 以降への更新(expo-build-properties の ios.enableSceneSupport / SDK 58 はテンプレートが対応済み)、または SDK 55 用に SceneDelegate を自前で足す。どちらも調査タスクから始める

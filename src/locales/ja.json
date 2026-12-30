@@ -123,7 +123,8 @@
     "totalSquats": "累計スクワット回数",
     "monthlySquats": "今月のスクワット回数",
     "day": "日",
-    "times": "回"
+    "times": "回",
+    "silentModeNotice": "マナーモード中はアラームが鳴りません。寝る前にマナーモードを解除してください"
   },
   "wakeup": {
     "successTitle": "起床成功!",
