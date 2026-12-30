@@ -8,14 +8,14 @@ const path = require('path');
  */
 function withAlarmSound(config) {
   return withXcodeProject(config, async config => {
-    const xcodeProject = config.modResults;
     const projectRoot = config.modRequest.projectRoot;
     const platformProjectRoot = config.modRequest.platformProjectRoot;
 
     // Source and destination paths
     const soundFileName = 'alarm.caf';
+    const groupName = 'app';
     const sourcePath = path.join(projectRoot, 'assets', 'sounds', soundFileName);
-    const destPath = path.join(platformProjectRoot, 'app', soundFileName);
+    const destPath = path.join(platformProjectRoot, groupName, soundFileName);
 
     // Check if source file exists
     if (!fs.existsSync(sourcePath)) {
@@ -31,19 +31,29 @@ function withAlarmSound(config) {
     fs.copyFileSync(sourcePath, destPath);
     console.log(`[withAlarmSound] Copied ${soundFileName} to ${destPath}`);
 
-    // Add the file to Xcode project
-    const groupName = 'app';
-    const group = xcodeProject.pbxGroupByName(groupName);
-
     // Add file to project resources
+    //
+    // Problem 58: `xcodeProject.addResourceFile(path, opt)` without a `group`
+    // argument falls back to `correctForResourcesPath()`, which assumes a
+    // PBXGroup literally named "Resources" exists
+    // (node_modules/xcode/lib/pbxProject.js `correctForPath`). Expo-generated
+    // projects only have a group named after the project (here "app"), so
+    // `project.pbxGroupByName('Resources')` returns null and `.path` throws
+    // "Cannot read properties of null (reading 'path')". The file gets
+    // copied to disk but never gets a PBXBuildFile/PBXResourcesBuildPhase
+    // reference, so it's silently missing from the bundle (same symptom as
+    // Problem 42). Use the same group-aware helper Expo itself uses to add
+    // PrivacyInfo.xcprivacy (@expo/config-plugins ios/PrivacyInfo.js), which
+    // looks up the group by name instead of assuming "Resources" exists.
     try {
-      const hasFile = xcodeProject.hasFile(soundFileName);
-
-      if (!hasFile) {
-        // Add file to project with proper path
-        const filePath = `app/${soundFileName}`;
-        xcodeProject.addResourceFile(filePath, {
-          target: xcodeProject.getFirstTarget().uuid,
+      const filePath = `${groupName}/${soundFileName}`;
+      if (!config.modResults.hasFile(filePath)) {
+        config.modResults = IOSConfig.XcodeUtils.addResourceFileToGroup({
+          filepath: filePath,
+          groupName,
+          project: config.modResults,
+          isBuildFile: true,
+          verbose: true,
         });
         console.log(`[withAlarmSound] Added ${soundFileName} to Xcode project`);
       } else {

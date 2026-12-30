@@ -77,8 +77,13 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
     entitlements: {
       'aps-environment': 'production',
       'com.apple.developer.healthkit': true,
+      // HealthKit のバックグラウンド更新・推定値の再計算(prebuild 差分 problem.txt Problem 57 #1)
+      'com.apple.developer.healthkit.background-delivery': true,
+      'com.apple.developer.healthkit.recalibrate-estimates': true,
     },
     infoPlist: {
+      // SDK 55 は新アーキテクチャが既定だが、prebuild --clean で消えるため明示する(problem.txt Problem 57 #2)
+      RCTNewArchEnabled: true,
       UIBackgroundModes: ['remote-notification', 'audio'],
       NSHealthShareUsageDescription:
         'スクワット運動の履歴を表示するために、ヘルスケアデータへのアクセスを許可してください。',
@@ -144,6 +149,8 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
       },
     ],
     './plugins/withAlarmSound',
+    './plugins/withPrivacyInfo',
+    './plugins/withPodfileModularHeaders',
   ],
   extra: {
     eas: {

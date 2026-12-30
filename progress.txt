@@ -39,7 +39,7 @@ Phase 29: 環境づくり(Problem 56・57)
               (2) 今の ios/ と リポジトリに変更が無い(git status で確認)
     ※完了(2026-12-30): 差分8件を problem.txt Problem 57 に記録。主要な差分(entitlements・use_modular_headers!・PrivacyInfo・スキーム)と git status の無変更をメインが実ファイルで確認。withAlarmSound の失敗を Problem 58 として記録
 
-[ ] 29-2 作り直しで戻る設定の config plugin 化  【普通】
+[x] 29-2 作り直しで戻る設定の config plugin 化  【普通】
     ※開始前確認: 29-1 完了(problem.txt Problem 57 の差分一覧)
     内容: 29-1 の差分のうち次を、plugins/ の config plugin または app.config.ts で prebuild のたびに自動で入るようにする(2026-12-30 ユーザー決定):
           #1 HealthKit の entitlement 2つ(app.config.ts の ios.entitlements)/ #2 RCTNewArchEnabled=true(ios.infoPlist)/
@@ -47,16 +47,20 @@ Phase 29: 環境づくり(Problem 56・57)
           #4 Podfile の use_modular_headers!(config plugin)/ #5 Problem 58: withAlarmSound の失敗の原因を特定して直す
           #7 DEVELOPMENT_TEAM は自動化しない(毎回 Xcode で選ぶ)/ #8 スキームの Run は標準の Debug のまま(自動化しない)/ #6 ビルド番号は 28-1
     完了条件: (1) scratchpad の複製で prebuild --clean した ios/ に #1〜#5 が入っている(prebuild のログに withAlarmSound のエラーが無い)
-              (2) Problem 58 に原因と修正内容を記録 (3) その複製で pod install とシミュレータ用ビルドが通り起動する
+              (2) Problem 58 に原因と修正内容を記録 (3) その複製で pod install が通る(シミュレータ用ビルドは Problem 59 により今の環境では
+              変更前から失敗するため、29-3 で Problem 59 を直してから確かめる。2026-12-30 変更)
               (4) 本物の ios/ は変更しない(作り直しは 29-3) (5) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(複製で prebuild --clean → #1〜#5 反映・withAlarmSound エラー無し・pod install 成功・PrivacyInfo の内容一致・本物の ios/ 無変更・tsc OK・lint 66→64・Jest 22スイート391件)
 
 [ ] 29-3 デプロイターゲット17.0と暗号化キー  【普通】
     内容: expo-build-properties を導入し ios.deploymentTarget を "17.0" にする。app.config.ts の ios.infoPlist に
-          ITSAppUsesNonExemptEncryption: false を足す。そのうえで本物の ios/ を prebuild で作り直す(29-2 が前提)。
+          ITSAppUsesNonExemptEncryption: false を足す。Problem 59: Podfile の post_install で全 Pod ターゲットの IPHONEOS_DEPLOYMENT_TARGET を 17.0 に揃える処理を
+          config plugin で入れる。そのうえで本物の ios/ を prebuild で作り直す(29-2 が前提)。
     ※開始前確認: 29-2 完了。作り直したあと、署名のチームは Xcode で選ぶ(manual-work Work 9 の手順に記載)
     完了条件: (1) ios/ の IPHONEOS_DEPLOYMENT_TARGET が 17.0・Podfile.properties.json に ios.deploymentTarget 17.0
               (2) Info.plist に ITSAppUsesNonExemptEncryption=false (3) 29-1 の手作業の設定が ios/ に入っている
-              (4) シミュレータ用ビルドが通り起動する (5) 型チェック・lint・Jest が通る
+              (4) シミュレータ用ビルドが通り起動し、alarm.caf と PrivacyInfo.xcprivacy がアプリに含まれる(Problem 58・59 の確認)
+              (5) 型チェック・lint・Jest が通る
 
 [x] 29-4 画面の状態を作る方法の検証  【調査】
     内容: 画面の確認用に「ログイン済み・初回設定済み・課金済み(管理者)でホーム」「初回設定の途中」の状態を、シミュレータで1つのコマンドで作れるかを検証する
