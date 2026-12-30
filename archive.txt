@@ -2783,3 +2783,58 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
     完了条件: (1) 匿名のときに logOut を呼ばないテスト (2) ログイン済みからのログアウトでは今までどおり logOut を呼ぶテスト (3) 型チェック・lint・Jest が通る
     ※完了(2026-12-30): 【軽】メインが差分とテストを確認(エラー全文は RevenueCat 5.106.0 のソースで "LogOut was called but the current user is anonymous." と確定。isAnonymous が true なら logOut を呼ばない・失敗時は従来どおり logOut。tsc OK・lint 64件・Jest 22スイート394件)
 
+
+
+---
+
+# Phase 31(初回設定の流れ)— 2026-12-31 完了
+
+=====================================
+Phase 31: 初回設定の流れ(Problem 57)
+=====================================
+
+[x] 31-1 初回設定の順番の変更と X連携のスキップ削除  【普通】
+    内容: SetupScreen の順番を requirements.md 4-2 のとおりにする(① 時刻 → ② 曜日 → ④ キャリブレーション → ⑤ 課金 → ⑥ X連携 → ⑧ 投稿の許可)。
+          ③(アラームの許可)は 33-6 で差し込む。XConnectStep の「後で設定する」を削除し、戻るも置かない。管理者・課金済みの自動スキップは ⑥ へ進む。
+          見た目は変えない
+    完了条件: (1) 画面テストで ①→②→④→⑤→⑥→⑧→ホームの順に進む (2) ⑥ にスキップ・戻るが無い
+              (3) 管理者・課金済みは ⑤ を飛ばして ⑥ に進む (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(順番・goToXConnect の3か所・スキップ削除を確認。setupFlow.test.ts は模写のテストだったため、レビュー担当が @testing-library/react-native で本物の SetupScreen を描画して順番・スキップ無し・管理者スキップを確かめる setupScreenOrder.test.tsx を追加。tsc OK・lint 増加なし・Jest 26スイート420件)
+
+[x] 31-2 X のプロフィール(アイコン・@ユーザー名)の取得  【重】
+    内容: X 連携の直後に、連携したアカウントのアイコン URL と @ユーザー名を取得できるようにする(X API GET /2/users/me の user.fields=profile_image_url。
+          今の連携処理(useXAuth / xAuthService または Functions)のどこで取るかは既存の流れに合わせる)。トークンはクライアントに残さない今の方針を守る
+    完了条件: (1) 連携後にアイコン URL・@ユーザー名が取得できるテスト(API はモック) (2) アイコンが無い場合に null になるテスト
+              (3) 型チェック・lint・Jest(必要なら functions も)が通る
+    ※完了(2026-12-30): レビューPASS(users/me に user.fields=profile_image_url(公式 OpenAPI で確認)・SNSConnection に profileImageUrl・useXAuth が connection を返す(connectX の boolean と即保存は変更なし)・rules/functions への影響なし・Jest 26スイート417件)。31-5 の「取り消しで旧連携に戻す」は、connectX 前の連携を保持し updateSNSConnection で戻す形で 31-5 側に実装が必要
+
+[x] 31-3 初回⑦ アカウントの確認画面  【普通】
+    ※開始前確認: 31-2 完了
+    内容: requirements.md 4-2 の初回⑦。アイコン(無ければ人型アイコン)・@ユーザー名、「このアカウントで連携」→ ⑧、「別のアカウントにする」→ 認可のやり直し。
+          今の setup の部品・スタイルを使う(frontend-design スキル使用・新しい見た目は作らない)
+    完了条件: (1) ⑥ の連携成功で ⑦ が出る (2) 「このアカウントで連携」で ⑧ へ進む (3) 「別のアカウントにする」で認可をやり直す
+              (4) iPhone SE 幅でボタンが隠れない(スクリーンショット) (5) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): レビューPASS(新規 XAccountConfirmStep(既存スタイル流用・人型アイコン)と SetupScreen への差し込み ⑥→⑦→⑧。連携済みで ⑦ に来た場合は Firestore の username/profileImageUrl を表示。「別のアカウントにする」で connectX をやり直し。SE 幅は ScrollView で到達可。tsc OK・lint 61件・Jest 27スイート428件)。観察: ⑥⑦ に X 連携失敗時のエラー文言を出す場所が無い(31-1 以前からの今の表示。要件 4-2 の「今の表示」と一致)。31-5 では失敗の流れの統合テストも足す
+
+[x] 31-4 メニューに自動投稿の ON/OFF を置く  【普通】+ okiroya-store-check
+    内容: MenuDrawer に「寝坊時のXへの自動投稿」の ON/OFF を直接置く(今の SNS連携設定のトグルと同じ保存処理・失敗時に元に戻す)。
+          X 未連携なら押せず「先にXと連携してください」を表示。今のメニューの項目のスタイルを使う
+    完了条件: (1) ON/OFF が settings.autoPostConsent に保存される (2) 保存失敗で元に戻りエラーが出る (3) X 未連携では押せず案内が出る
+              (4) 型チェック・lint・Jest が通る (5) okiroya-store-check が PASS
+    ※完了(2026-12-30): レビューPASS・okiroya-store-check(文言 PASS。審査メモのスイッチ名の仮置きの食い違いはメインが "Auto-post to X when I oversleep" に修正)。useAutoPostConsent で SNS連携設定と共通化(保存失敗時のアラートが SNS連携設定にも出るようになった)。範囲外の未使用 import の整理あり(影響なし)
+
+[x] 31-5 設定からの X 再連携に確認画面を通す  【普通】
+    ※開始前確認: 31-3 完了
+    内容: SNS連携設定からの再連携で、31-3 の確認画面 → 初回⑧と同じ投稿の許可(Problem 62)を通してから保存する。取り消し・失敗では今の連携を保つ
+          (connectX はすぐ保存する作りのため、connectX の前に今の連携を保持し、取り消し・失敗のときは updateSNSConnection で戻す。31-2 の申し送り)
+    完了条件: (1) 再連携で確認画面と投稿の許可が出る (2) 「このアカウントで連携」→ 許可/拒否で新しいアカウントに置き換わり、settings.autoPostConsent が選んだ値になる
+              (3) 取り消し・失敗では旧連携・旧の許可のまま (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): レビューPASS(SNSConnectionModal に ⑦ 確認 → ⑧ 投稿の許可を追加。再連携を始めた時点で autoPostConsent=false を保存してから connectX(途中でアプリが落ちても許可は OFF)、取り消し・失敗で旧連携・旧の許可に戻す。通常表示の見た目は変更なし。本物のモーダルを描画するテスト10件。tsc OK・lint 61件・Jest 28スイート438件)。実機確認を Work 14 の 10-2 に追加
+
+[x] 31-6 X の連携を解除したら投稿の許可を OFF にする(Problem 62)  【重】
+    内容: 連携の解除(useXAuth の disconnectX、または SNS連携設定の解除の処理)で、snsConnections.x のリセットと同時に settings.autoPostConsent を false にする。
+          メニュー・SNS連携設定のスイッチは、未連携のとき OFF の表示になる(useAutoPostConsent の読み込みで反映)
+    完了条件: (1) 解除で settings.autoPostConsent が false になるテスト (2) 解除の保存に失敗したときに許可だけ OFF になる中途半端な状態にならない(同じ更新でまとめて書く)
+              (3) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(userService.clearXConnectionAndConsent で snsConnections.x のリセットと autoPostConsent=false を1回の updateDoc で書く・トークン取り消しの順番と解除の UI は変更なし・メニュー/SNS連携設定は開くたびに読み直すので OFF で表示・tsc OK・lint 61件・Jest 27スイート426件)
+

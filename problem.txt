@@ -2233,7 +2233,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
-## Problem 62: X の連携を解除しても自動投稿の許可が残り、再連携で許可なく投稿が再開する(2026-12-30)
+## Problem 62: X の連携を解除しても自動投稿の許可が残り、再連携で許可なく投稿が再開する(2026-12-30) [解決済み 2026-12-31・progress 31-5・31-6。実機確認は Work 14 の 10-2]
 
 ### 症状
 - progress 31-4 のレビューで発見。disconnectX は snsConnections.x だけを消し、settings.autoPostConsent には触れない

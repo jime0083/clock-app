@@ -417,6 +417,7 @@ const HomeScreen: React.FC = () => {
         onClose={() => setIsSNSModalVisible(false)}
         currentConnection={snsConnections?.x ?? null}
         onConnectionChange={fetchUserData}
+        alarmTime={settings?.alarmTime ?? ''}
       />
 
       {/* Weekly Summary Modal */}
