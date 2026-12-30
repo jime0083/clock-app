@@ -33,7 +33,7 @@
 Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
 =====================================
 
-[ ] 30-1 利用者に見える文言の置き換え(日本語・英語)  【軽】+ okiroya-store-check
+[x] 30-1 利用者に見える文言の置き換え(日本語・英語)  【軽】+ okiroya-store-check
     内容: src/locales/ja.json・en.json の罰・恥・圧力の表現を、requirements.md 1 の言い方に置き換える。対象:
           auth.tagline2・pay.tagline2・pay.benefit1〜3(requirements.md 4-2 の初回⑤の3項目)・sns.subtitle/description/disconnectConfirmMessage・
           setup.step2Description・setup.connectXDescription・setup.welcome(英語名 WakeCheckSquat)・autoPost.description/examplePost(3-4 の新しい文面)・
@@ -41,6 +41,7 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
     完了条件: (1) ja/en の全文言に requirements.md 1 の「使わない言葉」が無い(demo.* は 30-3 で削除するため対象外)
               (2) autoPost.examplePost・penalty.postText が 3-4 の文面と一致 (3) i18n のテスト・型チェック・lint が通る
               (4) okiroya-store-check が PASS
+    ※完了(2026-12-30): okiroya-store-check PASS(1回目は tagline3「絶対に起きれる」/"guarantees" が Guideline 2.3 の観点で FAIL → ユーザー決定の新タグラインと英語の単複に直し再確認で PASS。使わない言葉・旧名なし。tsc OK・lint 64件・Jest)
 
 [x] 30-2 審査用デモログインの削除  【重】
     内容: LoginScreen の隠し操作(7回タップ)、authService の signInDemo / isDemoSignInAvailable、app.config.ts の extra.demo、

@@ -1,9 +1,9 @@
 {
   "autoPost": {
     "title": "About auto-posting when you oversleep",
-    "description": "If you can't stop the alarm and oversleep, a post like the one below is automatically made to your connected X account. Your followers can check whether you overslept, which helps keep you motivated to wake up.",
+    "description": "If you can't stop the alarm and oversleep, a post like the one below is automatically made to your connected X account. Your followers can check whether you overslept, which helps build a better wake-up habit.",
     "exampleLabel": "Example of what will be posted",
-    "examplePost": "Good evening. I planned to wake up at {{time}} today, but I overslept.\nI'll do my best to start a better day tomorrow.",
+    "examplePost": "I planned to wake up at {{time}} today, but I overslept.\nI won't oversleep tomorrow.\n#FollowersCheckIfIOverslept\n#SquatAlarmThatWakesYouUp\n#WakeCheckSquat\nOverslept 1 time this month\nOverslept 1 time in total",
     "note": "You can turn this on or off anytime in Settings.",
     "agree": "Agree and enable auto-posting",
     "decline": "Don't agree (no auto-posting)",
@@ -40,7 +40,7 @@
   "auth": {
     "tagline1": "Prevent oversleeping with squats",
     "tagline2": "Your followers check whether you overslept!",
-    "tagline3": "The alarm app that guarantees you wake up",
+    "tagline3": "10 squats and your followers' check help you avoid oversleeping",
     "loginWithGoogle": "Sign in with Google",
     "loginWithApple": "Sign in with Apple",
     "logout": "Log out"
@@ -74,7 +74,7 @@
   },
   "sns": {
     "title": "Connect with X",
-    "subtitle": "to prevent oversleeping",
+    "subtitle": "to build a better wake-up habit",
     "description": "If you oversleep, a post is automatically made on X\nYour followers can check whether you overslept",
     "connectX": "Connect with X",
     "connected": "Connected",
@@ -101,11 +101,11 @@
   "pay": {
     "tagline1": "Prevent oversleeping with squats",
     "tagline2": "Your followers check whether you overslept!",
-    "tagline3": "The alarm app that guarantees you wake up",
+    "tagline3": "10 squats and your followers' check help you avoid oversleeping",
     "benefitsTitle": "What you get with your subscription",
-    "benefit1": "An alarm that won't stop until you finish your squats, so you actually wake up",
-    "benefit2": "A post is automatically made to X when you oversleep, so your followers can check on you",
-    "benefit3": "Stats and history of your squats and wake-ups",
+    "benefit1": "An alarm that keeps ringing until you finish 10 squats, so you reliably wake up",
+    "benefit2": "On days you oversleep, a post is automatically made to your connected X account (only if you've allowed it) so your followers can check whether you overslept",
+    "benefit3": "Records your squat counts and oversleep days, and saves them to the Health app",
     "plan": "Plan",
     "yearly": "12 months",
     "monthly": "1 month",
@@ -136,10 +136,10 @@
     "alarmTitle": "Wake up time!",
     "alarmBody": "It's time to wake up. Please do 10 squats within 5 minutes",
     "squatConfirmed": "Squats confirmed",
-    "oversleepPosted": "Oversleep post has been posted to X"
+    "oversleepPosted": "A post about your oversleep was sent to X"
   },
   "penalty": {
-    "postText": "Good evening. I planned to wake up today, but I overslept.\nI'll do my best to start a better day tomorrow.\n#WakeCheck"
+    "postText": "I planned to wake up at {time} today, but I overslept.\nI won't oversleep tomorrow.\n#FollowersCheckIfIOverslept\n#SquatAlarmThatWakesYouUp\n#WakeCheckSquat\nOverslept {N} times this month\nOverslept {M} times in total"
   },
   "weekly": {
     "title": "Weekly Summary",
@@ -190,12 +190,12 @@
   },
   "setup": {
     "title": "Initial Setup",
-    "welcome": "Welcome to WakeCheck",
+    "welcome": "Welcome to WakeCheckSquat",
     "step": "Step {{current}}/{{total}}",
     "step1Title": "Set Wake-up Time",
     "step1Description": "Set the time and days you want to wake up",
     "step2Title": "Connect with X",
-    "step2Description": "If you oversleep, a post is automatically made on X\nThis will help you wake up",
+    "step2Description": "If you oversleep, a post is automatically made on X\nYour followers can check whether you overslept",
     "step3Title": "Setup Complete!",
     "step3Description": "You're all set\nStart your early morning life from tomorrow!",
     "next": "Next",
