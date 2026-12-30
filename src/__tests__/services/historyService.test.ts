@@ -35,6 +35,7 @@ import {
   getRecentHistory,
 } from '../../services/historyService';
 import { WakeUpHistory } from '../../types/firestore';
+import { getLocalYearMonth } from '../../utils/dateUtils';
 
 const snapshotOf = (docs: WakeUpHistory[]) => ({
   forEach: (cb: (doc: { data: () => WakeUpHistory }) => void) => {
@@ -169,7 +170,7 @@ describe('historyService', () => {
 
   describe('recordWakeUpHistory', () => {
     it('should create the history doc and increment stats within the same month', async () => {
-      const currentMonth = new Date().toISOString().slice(0, 7);
+      const currentMonth = getLocalYearMonth();
       mockGetDoc.mockResolvedValue({
         exists: () => true,
         data: () => ({ stats: { currentMonth } }),
@@ -185,7 +186,7 @@ describe('historyService', () => {
       expect(dateString).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 
-    it('should reset monthly stats when the month has changed', async () => {
+    it('should reset monthly stats (including monthlyFailures to 0) when the month has changed', async () => {
       mockGetDoc.mockResolvedValue({
         exists: () => true,
         data: () => ({ stats: { currentMonth: '2000-01' } }),
@@ -194,12 +195,43 @@ describe('historyService', () => {
       await recordWakeUpHistory('uid-1', { success: false, squatCount: 3 });
 
       const statsUpdate = mockUpdateDoc.mock.calls[0][1];
-      expect(statsUpdate['stats.monthlyFailures']).toBe(1);
+      expect(statsUpdate['stats.monthlyFailures']).toBe(0);
       expect(statsUpdate['stats.monthlySquats']).toBe(3);
     });
 
-    it('should increment failure counters on failure within the same month', async () => {
-      const currentMonth = new Date().toISOString().slice(0, 7);
+    it('should reset monthlyFailures to 0 on a month change even on a success (no stale carry-over)', async () => {
+      mockGetDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({ stats: { currentMonth: '2000-01' } }),
+      });
+
+      await recordWakeUpHistory('uid-1', { success: true, squatCount: 10 });
+
+      const statsUpdate = mockUpdateDoc.mock.calls[0][1];
+      expect(statsUpdate['stats.monthlyFailures']).toBe(0);
+    });
+
+    it('should NOT increment stats.totalFailures or stats.monthlyFailures on a failure within the same month (counted server-side, requirements.md 3-3)', async () => {
+      const currentMonth = getLocalYearMonth();
+      mockGetDoc.mockResolvedValue({
+        exists: () => true,
+        data: () => ({ stats: { currentMonth } }),
+      });
+
+      await recordWakeUpHistory('uid-1', { success: false, squatCount: 3 });
+
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ success: false, squatCount: 3 })
+      );
+
+      const statsUpdate = mockUpdateDoc.mock.calls[0][1];
+      expect(statsUpdate['stats.totalFailures']).toBeUndefined();
+      expect(statsUpdate['stats.monthlyFailures']).toBeUndefined();
+    });
+
+    it('should still increment totalSquats and monthlySquats on a failure within the same month', async () => {
+      const currentMonth = getLocalYearMonth();
       mockGetDoc.mockResolvedValue({
         exists: () => true,
         data: () => ({ stats: { currentMonth } }),
@@ -208,8 +240,8 @@ describe('historyService', () => {
       await recordWakeUpHistory('uid-1', { success: false, squatCount: 3 });
 
       const statsUpdate = mockUpdateDoc.mock.calls[0][1];
-      expect(statsUpdate['stats.totalFailures']).toEqual({ __increment: 1 });
-      expect(statsUpdate['stats.monthlyFailures']).toEqual({ __increment: 1 });
+      expect(statsUpdate['stats.totalSquats']).toEqual({ __increment: 3 });
+      expect(statsUpdate['stats.monthlySquats']).toEqual({ __increment: 3 });
     });
 
     it('should skip the stats update when the user document does not exist', async () => {

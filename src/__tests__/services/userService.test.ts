@@ -33,6 +33,7 @@ import {
   updateSubscriptionStatus,
 } from '../../services/userService';
 import { UserDocument } from '../../types/firestore';
+import { getLocalYearMonth } from '../../utils/dateUtils';
 
 const fullUserDoc: UserDocument = {
   profile: {
@@ -265,7 +266,7 @@ describe('userService', () => {
 
   describe('incrementSquatCount', () => {
     it('should add to the monthly total when still within the same month', async () => {
-      const currentMonth = new Date().toISOString().slice(0, 7);
+      const currentMonth = getLocalYearMonth();
       mockGetDoc.mockResolvedValue({
         exists: () => true,
         data: () => ({
@@ -321,7 +322,7 @@ describe('userService', () => {
 
   describe('incrementFailureCount', () => {
     it('should increment failures within the same month', async () => {
-      const currentMonth = new Date().toISOString().slice(0, 7);
+      const currentMonth = getLocalYearMonth();
       mockGetDoc.mockResolvedValue({
         exists: () => true,
         data: () => ({

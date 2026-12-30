@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { WakeUpHistory } from '@/types/firestore';
+import { getLocalYearMonth } from '@/utils/dateUtils';
 
 // ===== Wake Up History =====
 
@@ -137,7 +138,7 @@ export const recordWakeUpHistory = async (
     const now = new Date();
     const dateString = now.toISOString().slice(0, 10); // "YYYY-MM-DD"
     const timeString = now.toTimeString().slice(0, 5); // "HH:mm"
-    const currentMonth = now.toISOString().slice(0, 7); // "YYYY-MM"
+    const currentMonth = getLocalYearMonth(now); // "YYYY-MM" (local time, not UTC)
 
     // Create history document
     const history: WakeUpHistory = {
@@ -153,6 +154,9 @@ export const recordWakeUpHistory = async (
     await createWakeUpHistory(uid, history);
 
     // Update user stats
+    // Wake-up failure counts (stats.totalFailures / stats.monthlyFailures) are counted
+    // server-side (Cloud Functions checkSquatCompletion, requirements.md 3-3) to avoid
+    // double counting, so the app only tracks squat counts here.
     const userRef = doc(db, 'users', uid);
     const userDoc = await getDoc(userRef);
 
@@ -164,20 +168,15 @@ export const recordWakeUpHistory = async (
 
       // Check if we need to reset monthly stats
       if (userData.stats?.currentMonth !== currentMonth) {
-        // New month - reset monthly stats
+        // New month - reset monthly stats. monthlyFailures resets to 0 here (not just
+        // on failure) so a month with no failures doesn't keep showing the previous
+        // month's count; the server recounts it from the first failure of the month.
         statsUpdate['stats.currentMonth'] = currentMonth;
-        statsUpdate['stats.monthlyFailures'] = data.success ? 0 : 1;
+        statsUpdate['stats.monthlyFailures'] = 0;
         statsUpdate['stats.monthlySquats'] = data.squatCount;
       } else {
-        // Same month - increment
+        // Same month - increment squat count only
         statsUpdate['stats.monthlySquats'] = increment(data.squatCount);
-        if (!data.success) {
-          statsUpdate['stats.monthlyFailures'] = increment(1);
-        }
-      }
-
-      if (!data.success) {
-        statsUpdate['stats.totalFailures'] = increment(1);
       }
 
       await updateDoc(userRef, statsUpdate);

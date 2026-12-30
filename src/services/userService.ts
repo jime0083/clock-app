@@ -21,6 +21,7 @@ import {
   defaultUserStats,
   defaultSubscriptionStatus,
 } from '@/types/firestore';
+import { getLocalYearMonth } from '@/utils/dateUtils';
 
 // ===== User Profile =====
 
@@ -260,7 +261,7 @@ export const incrementSquatCount = async (uid: string, count: number): Promise<v
     const userDoc = await getUserDocument(uid);
     if (!userDoc) return;
 
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = getLocalYearMonth();
     const stats = userDoc.stats;
 
     // Reset monthly stats if month changed
@@ -283,7 +284,7 @@ export const incrementFailureCount = async (uid: string): Promise<void> => {
     const userDoc = await getUserDocument(uid);
     if (!userDoc) return;
 
-    const currentMonth = new Date().toISOString().slice(0, 7);
+    const currentMonth = getLocalYearMonth();
     const stats = userDoc.stats;
 
     // Reset monthly stats if month changed

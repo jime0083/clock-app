@@ -1,4 +1,5 @@
 import { Timestamp } from 'firebase/firestore';
+import { getLocalYearMonth } from '@/utils/dateUtils';
 
 // ===== User Document =====
 
@@ -132,7 +133,7 @@ export const defaultSNSConnection: SNSConnection = {
 export const defaultUserStats: UserStats = {
   totalFailures: 0,
   monthlyFailures: 0,
-  currentMonth: new Date().toISOString().slice(0, 7),
+  currentMonth: getLocalYearMonth(),
   totalSquats: 0,
   monthlySquats: 0,
 };

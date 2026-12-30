@@ -1,3 +1,20 @@
+// Fix the timezone Jest's workers run in. Must be set here (before
+// `ts-jest`/workers are set up) rather than inside a test file or
+// jest.setup.js: once a Jest worker process starts, later writes to
+// `process.env.TZ` from test code have no effect on `Date` (the local
+// timezone is already resolved for that process). Setting it at the top of
+// this config file runs in Jest's main process before workers fork, so the
+// workers inherit it reliably.
+//
+// Asia/Tokyo (UTC+9, no DST) is picked deliberately instead of UTC so that
+// date/timezone-sensitive tests (e.g. src/__tests__/utils/dateUtils.test.ts)
+// actually exercise the local-time-vs-UTC distinction regardless of the
+// timezone of the machine/CI running `npm test`. Without this, a regression
+// of getLocalYearMonth back to a UTC-based calculation (e.g.
+// `date.toISOString().slice(0, 7)`) could silently pass on a host/CI
+// configured with TZ=UTC (Problem: found in 30-7 review).
+process.env.TZ = 'Asia/Tokyo';
+
 const { defaults: tsjPreset } = require('ts-jest/presets');
 
 module.exports = {

@@ -74,11 +74,12 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
               (3) 月が変わったときに monthlyFailures が1になるテスト (4) functions のビルド・Jest が通る
     ※完了(2026-12-30): レビューPASS(recordFailureForUser をトランザクションで追加・failureCountedAt で二重加算防止・タイムゾーンの月で数え直し・既存のスキップ条件より後に呼ぶ・functions build OK・Jest 3スイート25件)。レビュー指摘: 加算と投稿が並行実行のため、加算だけ失敗すると永久に抜け、投稿の N/M も加算前の値になる → 30-8 で「加算を待ってから投稿・加算失敗なら投稿しない」に直す
 
-[ ] 30-7 アプリ側の寝坊の加算をやめる  【重】
+[x] 30-7 アプリ側の寝坊の加算をやめる  【重】
     内容: historyService(recordWakeUpHistory)の stats.totalFailures / monthlyFailures の加算をやめる(success=false の履歴の記録は残す)。
           スクワット回数の加算・history の記録は今のまま。userService の失敗加算の関数に呼び出し元が無ければ、そのままにして報告する(範囲外の削除はしない)
     完了条件: (1) 失敗の履歴を記録しても stats の寝坊日数が増えないテスト (2) スクワット回数は今までどおり増えるテスト
               (3) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): レビューPASS(寝坊の加算をやめ、月替わりは monthlyFailures=0 に。追加で「今月」の判定を UTC から端末のローカルの年月(src/utils/dateUtils.ts getLocalYearMonth)にそろえた。テストの TZ 依存を jest.config.js で Asia/Tokyo 固定にして解消。tsc OK・lint 64件・Jest 23スイート403件、TZ=UTC/America/New_York でも同じ)
 
 [ ] 30-8 新しい投稿文と回数  【重】+ okiroya-store-check
     ※開始前確認: 30-6 完了
