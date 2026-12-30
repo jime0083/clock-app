@@ -574,6 +574,81 @@ async function postPenaltyTweetForUser(
 }
 
 /**
+ * Count one oversleep (stats.totalFailures / stats.monthlyFailures) for this
+ * alarm occurrence, exactly once (requirements.md 3-3, Phase 30-6).
+ *
+ * Runs in a Firestore transaction so it cannot race with the app's own
+ * stats writes (historyService.recordWakeUpHistory squat-count updates) and
+ * so repeated checkSquatCompletion runs / penalty-post retries for the same
+ * alarm never double count. Dedup marker is `failureCountedAt`, compared
+ * against the alarm's `lastAlarmSentAt` the same way `penaltyPostedAt` and
+ * `squatCompletedAt` are already compared elsewhere in this file.
+ *
+ * Counting happens regardless of auto-post consent / X connection / posting
+ * outcome — it must run before the posting decision (3-4 is a separate,
+ * later condition).
+ */
+async function recordFailureForUser(
+  userId: string,
+  alarmSentAtMillis: number,
+  timezone: string
+): Promise<{ totalFailures: number; monthlyFailures: number }> {
+  const userRef = db.collection("users").doc(userId);
+
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const data = snap.data() || {};
+
+    const failureCountedAt = data.failureCountedAt;
+    const stats = data.stats || {};
+    const prevTotalFailures: number = stats.totalFailures || 0;
+    const prevMonthlyFailures: number = stats.monthlyFailures || 0;
+    const prevMonthlySquats: number = stats.monthlySquats || 0;
+    const prevCurrentMonth: string | undefined = stats.currentMonth;
+
+    if (failureCountedAt) {
+      const countedMillis =
+        failureCountedAt.toMillis?.() || new Date(failureCountedAt).getTime();
+      if (countedMillis > alarmSentAtMillis) {
+        // Already counted for this alarm occurrence (re-run within the same
+        // 5-minute window, or a retried/failed penalty post).
+        return {
+          totalFailures: prevTotalFailures,
+          monthlyFailures: prevMonthlyFailures,
+        };
+      }
+    }
+
+    // Local year-month ("YYYY-MM") in the user's timezone, same rollover
+    // rule the app uses (historyService.recordWakeUpHistory): a new month
+    // resets monthlyFailures to this failure (1) and monthlySquats to 0.
+    const currentMonth = getLocalTimeAndDay(timezone, new Date()).dateKey.slice(0, 7);
+
+    const totalFailures = prevTotalFailures + 1;
+    let monthlyFailures: number;
+    let monthlySquats: number;
+
+    if (prevCurrentMonth !== currentMonth) {
+      monthlyFailures = 1;
+      monthlySquats = 0;
+    } else {
+      monthlyFailures = prevMonthlyFailures + 1;
+      monthlySquats = prevMonthlySquats;
+    }
+
+    tx.update(userRef, {
+      "stats.totalFailures": totalFailures,
+      "stats.monthlyFailures": monthlyFailures,
+      "stats.monthlySquats": monthlySquats,
+      "stats.currentMonth": currentMonth,
+      failureCountedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    return { totalFailures, monthlyFailures };
+  });
+}
+
+/**
  * Scheduled function that runs every minute to check for squat completion
  * If user hasn't completed squats within 5 minutes of alarm, post penalty tweet
  * Posts within ~1 minute of the 5-minute deadline
@@ -662,6 +737,19 @@ export const checkSquatCompletion = onSchedule(
             continue;
           }
         }
+
+        // Oversleep confirmed for this alarm (5+ minutes elapsed, or the
+        // client already reported a failure) — count it exactly once,
+        // regardless of auto-post consent / X connection (requirements.md
+        // 3-3). Must happen before the posting decision below.
+        const timezone = userData.settings?.timezone || DEFAULT_TIMEZONE;
+        penaltyPromises.push(
+          recordFailureForUser(userId, alarmTime, timezone)
+            .then(() => undefined)
+            .catch((error) => {
+              console.error(`User ${userId}: Failed to record failure stats:`, error);
+            })
+        );
 
         // Auto-posting requires explicit user consent (opt-in). Users who have
         // not consented (or turned it off in settings) are never auto-posted.
