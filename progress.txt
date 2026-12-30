@@ -31,30 +31,40 @@
 Phase 29: 環境づくり(Problem 56・57)
 =====================================
 
-[ ] 29-1 ios/ の手作業の変更の洗い出し  【調査】
+[x] 29-1 ios/ の手作業の変更の洗い出し  【調査】
     内容: ios/ は Git 管理外の生成物で、手作業の変更(HealthKit のケイパビリティ等。manual-work 旧 Work 5.5 の注意書き)が入っている。
           リポジトリの外(scratchpad)にプロジェクトを複製して `npx expo prebuild --platform ios --clean` を実行し、今の ios/ との差分
           (entitlements・Info.plist・project.pbxproj のビルド設定・Podfile)を一覧にする。今の ios/ は変更しない
     完了条件: (1) 差分の一覧(項目・今の値・prebuild 後の値・config plugin で再現できるか)を problem.txt Problem 57 に追記
               (2) 今の ios/ と リポジトリに変更が無い(git status で確認)
+    ※完了(2026-12-30): 差分8件を problem.txt Problem 57 に記録。主要な差分(entitlements・use_modular_headers!・PrivacyInfo・スキーム)と git status の無変更をメインが実ファイルで確認。withAlarmSound の失敗を Problem 58 として記録
 
 [ ] 29-2 作り直しで戻る設定の config plugin 化  【普通】
-    内容: 29-1 で見つかった手作業の設定を、plugins/ の config plugin(または app.config.ts)で prebuild のたびに自動で入るようにする
-    完了条件: (1) scratchpad の複製で prebuild した ios/ に 29-1 の全項目が入っている
-              (2) その状態でシミュレータ用ビルドが通り起動する (3) 型チェック・lint・Jest が通る
+    ※開始前確認: 29-1 完了(problem.txt Problem 57 の差分一覧)
+    内容: 29-1 の差分のうち次を、plugins/ の config plugin または app.config.ts で prebuild のたびに自動で入るようにする(2026-12-30 ユーザー決定):
+          #1 HealthKit の entitlement 2つ(app.config.ts の ios.entitlements)/ #2 RCTNewArchEnabled=true(ios.infoPlist)/
+          #3 アプリ本体の PrivacyInfo.xcprivacy(今の ios/app/PrivacyInfo.xcprivacy の内容をリポジトリに置き、config plugin で追加)/
+          #4 Podfile の use_modular_headers!(config plugin)/ #5 Problem 58: withAlarmSound の失敗の原因を特定して直す
+          #7 DEVELOPMENT_TEAM は自動化しない(毎回 Xcode で選ぶ)/ #8 スキームの Run は標準の Debug のまま(自動化しない)/ #6 ビルド番号は 28-1
+    完了条件: (1) scratchpad の複製で prebuild --clean した ios/ に #1〜#5 が入っている(prebuild のログに withAlarmSound のエラーが無い)
+              (2) Problem 58 に原因と修正内容を記録 (3) その複製で pod install とシミュレータ用ビルドが通り起動する
+              (4) 本物の ios/ は変更しない(作り直しは 29-3) (5) 型チェック・lint・Jest が通る
 
 [ ] 29-3 デプロイターゲット17.0と暗号化キー  【普通】
     内容: expo-build-properties を導入し ios.deploymentTarget を "17.0" にする。app.config.ts の ios.infoPlist に
-          ITSAppUsesNonExemptEncryption: false を足す。そのうえで本物の ios/ を prebuild で作り直す(29-2 が前提)
+          ITSAppUsesNonExemptEncryption: false を足す。そのうえで本物の ios/ を prebuild で作り直す(29-2 が前提)。
+    ※開始前確認: 29-2 完了。作り直したあと、署名のチームは Xcode で選ぶ(manual-work Work 9 の手順に記載)
     完了条件: (1) ios/ の IPHONEOS_DEPLOYMENT_TARGET が 17.0・Podfile.properties.json に ios.deploymentTarget 17.0
               (2) Info.plist に ITSAppUsesNonExemptEncryption=false (3) 29-1 の手作業の設定が ios/ に入っている
               (4) シミュレータ用ビルドが通り起動する (5) 型チェック・lint・Jest が通る
 
-[ ] 29-4 画面の状態を作る方法の検証  【調査】
+[x] 29-4 画面の状態を作る方法の検証  【調査】
     内容: 画面の確認用に「ログイン済み・初回設定済み・課金済み(管理者)でホーム」「初回設定の途中」の状態を、シミュレータで1つのコマンドで作れるかを検証する
           (例: Firebase Auth/Firestore エミュレータに切り替える開発用の設定+テストユーザーの投入スクリプト)。本番の Firebase には書き込まない
     完了条件: (1) 実現方法と手順(または実現できない理由)を problem.txt Problem 57 に記録しユーザーに報告
               (2) 実現できる場合は scripts/ にスクリプトを置き、ホームの状態を作れることをスクリーンショットで確認
+    ※完了(2026-12-30): 調査完了。Firebase エミュレータ+投入スクリプトで実現できるが、firebase.ts のエミュレータ切り替えと、30-2 で削除するデモログインに代わる開発用サインインが必要と判明。
+      ユーザー決定(2026-12-30)で「作らない」。試作したスクリプト・firebase.json・firebase-admin の変更は取り消した。画面の確認はシミュレータで手で進める(problem.txt Problem 57 に記録)
 
 =====================================
 Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)

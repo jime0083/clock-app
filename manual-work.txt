@@ -17,6 +17,7 @@ Work 9: AlarmKit の実機での鳴動の確認(Problem 56)
 内容:
   1. Mac と iPhone をケーブルでつなぐ。ターミナルでプロジェクトのフォルダに移動して `npx expo start` で Metro を起動したまま、Xcode で ios/app.xcworkspace を開き、
      上部の実行先を自分の iPhone にして Run(▶)を押す(スキームの Build Configuration は Debug。アプリは本番の Firebase につながり、エミュレータにはつながない)
+     ※ ios/ を作り直した後の初回は、Xcode で app ターゲット → Signing & Capabilities → Team に GK79P6R4DF のチームを選ぶ(作り直しで消えるため。2026-12-30 ユーザー決定で自動化しない)
   2. ログイン → ホームの試作パネルで「許可を求める」→ 許可ダイアログの文言(NSAlarmKitUsageDescription)が表示されることを確認
   3. 試作パネルで1〜2分後のアラームを予約し、次の3つの状態でそれぞれ鳴るかと音(alarm.caf かシステムの既定音か)を記録:
      (a) 画面ロック中 (b) マナーモード ON (c) 集中モード ON
@@ -73,7 +74,7 @@ Work 13: ビルドのアップロードと審査への提出
 [ ] 状態: 未着手
 ※ 実機テストのために TestFlight は使わない。アーカイブ・アップロードは提出のときだけ(CLAUDE.md 共通の決まり)
 内容:
-  1. Xcode で ios/app.xcworkspace を開き、実行先を「Any iOS Device (arm64)」にして Product > Archive
+  1. Xcode で ios/app.xcworkspace を開き、Signing & Capabilities の Team が GK79P6R4DF のチームになっていることを確かめ、実行先を「Any iOS Device (arm64)」にして Product > Archive
   2. Organizer で「Distribute App」→「App Store Connect」→「Upload」
   3. App Store Connect の TestFlight タブでビルドの処理が「完了」になるのを待つ(輸出コンプライアンスの質問は ITSAppUsesNonExemptEncryption=false により出ない見込み)
   4. バージョンのページでビルドを選び、サブスク2商品を「審査用に追加」で紐付ける

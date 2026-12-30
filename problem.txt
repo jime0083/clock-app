@@ -2110,3 +2110,40 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 - 寝坊日数がアプリを開いた場合しか数えられない: stats.totalFailures / monthlyFailures はスクワット画面のタイマー切れ(historyService)でのみ加算され、アプリを開かずに寝過ごした日が数えられない → requirements.md 3-3(サーバーで数える)/ progress 30-6・30-7
 - 投稿文が「こんばんは」で始まるが、投稿されるのは朝 → requirements.md 3-4 の新しい文面 / progress 30-8
 - 計画: progress.txt Phase 29〜33・27・28、manual-work.txt Work 9〜14(2026-12-30 整理)
+
+### progress 29-1 の調査結果: ios/ の手作業の変更(2026-12-30)
+リポジトリの外の複製で `npx expo prebuild --platform ios --clean --no-install` を実行し、今の ios/ と比較した(本物の ios/ は変更なし)
+| # | 項目 | 今の ios/ | prebuild 後 | 再現方法 |
+|---|---|---|---|---|
+| 1 | app.entitlements | healthkit.background-delivery / healthkit.recalibrate-estimates がある | 無い | app.config.ts の ios.entitlements に足す |
+| 2 | Info.plist の RCTNewArchEnabled=true | ある | 無い | 判断できない(SDK 55 は新アーキテクチャが既定。古い手作業の残りの可能性)→ ユーザー判断 |
+| 3 | app/PrivacyInfo.xcprivacy(アプリ本体の Privacy Manifest) | ある | 無い | config plugin でファイルを追加 |
+| 4 | Podfile の use_modular_headers!(Firebase 用) | ある | 無い | config plugin で Podfile に挿入(過去にも prebuild で消えた記録あり) |
+| 5 | project.pbxproj の alarm.caf の参照 | ある | 無い | 既存の plugins/withAlarmSound.js が失敗 → Problem 58 |
+| 6 | CURRENT_PROJECT_VERSION(ビルド番号) | 4 | 1 | app.config.ts に ios.buildNumber が無いため(progress 28-1 で対応) |
+| 7 | DEVELOPMENT_TEAM(GK79P6R4DF) | ある | 無い | 判断できない(Xcode で選んだもの)→ ユーザー判断 |
+| 8 | スキームの LaunchAction(Run)の Build Configuration | Release | Debug | 判断できない(Problem 56 のリンクエラー回避で書き換えた残りの可能性)→ ユーザー判断 |
+
+---
+
+## Problem 58: prebuild で alarm.caf が Xcode プロジェクトに追加されない(withAlarmSound の失敗)(2026-12-30)
+
+### 症状
+- progress 29-1 の調査で、リポジトリの外の複製に `npx expo prebuild --platform ios --clean` を実行したところ、plugins/withAlarmSound.js が
+  `[withAlarmSound] ERROR: Failed to add alarm.caf to the Xcode project...Cannot read properties of null (reading 'path')` で失敗した
+- alarm.caf はフォルダにはコピーされるが、project.pbxproj の Resources に参照が入らない → このまま ios/ を作り直すと、通知のアラーム音(alarm.caf)がアプリに同梱されず鳴らない(Problem 42 と同じ症状になる)
+- 今の ios/ には過去の手作業(または以前の成功)で参照が入っているため、今は鳴っている
+
+### 原因
+- 未調査。xcodeProject.addResourceFile の呼び出しで、グループ(Resources 等)の取得が null になっている可能性(推測・未確認)。progress 29-2 で原因を特定してから直す
+
+### 影響範囲
+- ios/ を prebuild で作り直すとき(progress 29-3 で作り直す予定)。iOS 17〜25 の通知のアラーム音、AlarmKit の AlertSound.named("alarm.caf")
+
+### 対応
+- progress 29-2 に含める(原因の特定 → 修正 → 複製で prebuild して参照が入ることを確認)
+
+### progress 29-4 の調査結果: 画面の状態を作る方法(2026-12-30)
+- Firebase Auth / Firestore エミュレータ+投入スクリプト(firebase-admin)で「ログイン済み・初回設定済み・管理者でホーム」「初回設定の途中(setupCompleted=false)」のデータは作れることを確認した(エミュレータ上のみ。本番には未接続)
+- ただしアプリをエミュレータにつなぐには src/services/firebase.ts に開発用の切り替え(connectAuthEmulator / connectFirestoreEmulator)が必要。サインインは progress 30-2 で削除するデモログインに頼る案だったため、使い続けるには開発用のサインインを別に作る必要がある。初回設定の途中のステップ(SetupScreen の currentStep)は端末内の状態で、データでは再現できない
+- ユーザー決定(2026-12-30): 作らない(UIをほぼ変えない方針で新しい画面も少ないため、シミュレータで手で進める。隠れたサインインのコードをアプリに残さない)。試作の変更は取り消した
