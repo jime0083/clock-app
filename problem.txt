@@ -2172,3 +2172,32 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ### 対応
 - progress 29-3 に含める: デプロイターゲット 17.0 にするとき、Podfile の post_install で全 Pod ターゲットの IPHONEOS_DEPLOYMENT_TARGET を 17.0 に揃える処理を config plugin で入れ、ビルドが通ることを確かめる
+
+---
+
+## Problem 60: 今の Xcode(27.3)で RevenueCat 5.65.0 がコンパイルできない(2026-12-30) [解決済み 2026-12-30・progress 29-3a]
+
+### 症状
+- progress 29-3 の検証で、複製の ios/(デプロイターゲット17.0・Problem 59 対策済み)のシミュレータ用ビルドが RevenueCat Pod のコンパイルで BUILD FAILED
+  `Pods/RevenueCat/Sources/Paywalls/PaywallColor.swift:57:12: error: invalid redeclaration of synthesized memberwise 'init(stringRepresentation:)'`
+- 本物の ios/ と同じ RevenueCat 5.65.0(react-native-purchases 9.14.0 → PurchasesHybridCommon 17.52.0)。デプロイターゲットの変更とは無関係
+- 実装担当が SWIFT_ENABLE_EXPLICIT_MODULES・SWIFT_VERSION の変更を試したが解決せず
+
+### 原因(2026-12-30 調査)
+- Xcode 27 / Swift 6.4 が自動で作る初期化子と、RevenueCat の PaywallColor の初期化子がぶつかる、RevenueCat 側の既知の非互換。RevenueCat iOS 5.78 以降で修正済み
+  - 出典: https://github.com/RevenueCat/purchases-ios/issues/7730 ・ https://github.com/RevenueCat/purchases-ios/pull/6949
+- 版の対応(npm と CocoaPods の podspec で確認):
+  | react-native-purchases | PurchasesHybridCommon | RevenueCat iOS | react-native の要件 |
+  |---|---|---|---|
+  | 9.14.0(今) | 17.52.0 | 5.65.0 | — |
+  | 9.15.3(9系の最新) | 17.55.2 | 5.67.1(未修正) | >= 0.73.0 |
+  | 10.16.2(10系の最新) | 19.17.4 | 5.106.0(修正済み) | >= 0.73.0 |
+  | 11.1.1 | 20.16.0 | — | >= 0.80.0 |
+  | 12.5.2(最新) | — | — | >= 0.88.0(今は 0.83.2 のため使えない) |
+- react-native-purchases 10.0.0 の破壊的変更は Android の Billing Library 8.3.0(Android 6 以上)と、消費型の買い切り商品の復元の回避策の削除のみ(https://github.com/RevenueCat/react-native-purchases/releases/tag/10.0.0)。オキロヤは iOS のサブスクのみのため影響は小さい見込み(未検証)
+
+### 影響範囲
+- 今の Xcode では、ios/ を作り直さなくてもアプリをビルドできない(シミュレータ・実機・Archive)
+
+### 対応
+- 2026-12-30 ユーザー決定: react-native-purchases を 10.16.2 に上げる(progress 29-3a)

@@ -52,11 +52,20 @@ Phase 29: 環境づくり(Problem 56・57)
               (4) 本物の ios/ は変更しない(作り直しは 29-3) (5) 型チェック・lint・Jest が通る
     ※完了(2026-12-30): レビューPASS(複製で prebuild --clean → #1〜#5 反映・withAlarmSound エラー無し・pod install 成功・PrivacyInfo の内容一致・本物の ios/ 無変更・tsc OK・lint 66→64・Jest 22スイート391件)
 
+[x] 29-3a 課金ライブラリを Xcode 27 でビルドできる版に上げる(Problem 60)  【重】
+    ※開始前確認: 29-3 の途中の変更(expo-build-properties の導入・withPodfileDeploymentTarget・暗号化キー。未コミット)の上に重ねる
+    内容: react-native-purchases を 9.14.0 → 10.16.2 に上げる(RevenueCat iOS 5.106.0。2026-12-30 ユーザー決定)。10 系の変更点に合わせて
+          src/services/purchaseService.ts・SubscriptionContext 等の呼び出しを確認し、必要なら直す(課金の動きは変えない)
+    完了条件: (1) package.json・package-lock.json が 10.16.2 (2) 課金のテスト(purchaseService・purchaseFlow・SubscriptionContext)を含む Jest が通る
+              (3) 複製で prebuild --clean → pod install → シミュレータ用ビルドが通る(RevenueCat 5.106.0 がコンパイルできる)
+              (4) 型チェック・lint(件数が増えない)が通る
+    ※完了(2026-12-30): レビューPASS(10.16.2・PurchasesHybridCommon 19.17.4 を確認、使用中の API・型が 10.16.2 と一致、tsc OK・lint 64件・Jest 22スイート391件。複製での BUILD SUCCEEDED と alarm.caf/PrivacyInfo の同梱は実装担当が確認)。package.json には 29-3 の expo-build-properties の追加も含む
+
 [ ] 29-3 デプロイターゲット17.0と暗号化キー  【普通】
     内容: expo-build-properties を導入し ios.deploymentTarget を "17.0" にする。app.config.ts の ios.infoPlist に
           ITSAppUsesNonExemptEncryption: false を足す。Problem 59: Podfile の post_install で全 Pod ターゲットの IPHONEOS_DEPLOYMENT_TARGET を 17.0 に揃える処理を
           config plugin で入れる。そのうえで本物の ios/ を prebuild で作り直す(29-2 が前提)。
-    ※開始前確認: 29-2 完了。作り直したあと、署名のチームは Xcode で選ぶ(manual-work Work 9 の手順に記載)
+    ※開始前確認: 29-2・29-3a 完了。作り直したあと、署名のチームは Xcode で選ぶ(manual-work Work 9 の手順に記載)
     完了条件: (1) ios/ の IPHONEOS_DEPLOYMENT_TARGET が 17.0・Podfile.properties.json に ios.deploymentTarget 17.0
               (2) Info.plist に ITSAppUsesNonExemptEncryption=false (3) 29-1 の手作業の設定が ios/ に入っている
               (4) シミュレータ用ビルドが通り起動し、alarm.caf と PrivacyInfo.xcprivacy がアプリに含まれる(Problem 58・59 の確認)
