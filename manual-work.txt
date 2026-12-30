@@ -58,10 +58,10 @@ Work 11: 審査用 X アカウントの準備
 Work 12: App Store Connect の掲載情報の更新
 =====================================
 [ ] 状態: 未着手
-※ progress 30-9 の下書き(docs/review/app-store-listing.md)を使う。旧 Work 8.3・8.5 を統合
+※ progress 30-9 の下書き(store-review/app-store-listing.md)を使う。旧 Work 8.3・8.5 を統合
 内容:
   1. App Store Connect → オキロヤ → アプリ情報 → 英語(U.S.)ローカリゼーションの「名前」を WakeCheckSquat に変更する
-  2. 日本語・英語の説明文・サブタイトル・キーワードを、docs/review/app-store-listing.md の内容に置き換える
+  2. 日本語・英語の説明文・サブタイトル・キーワードを、store-review/app-store-listing.md の内容に置き換える
      (罰・恥・圧力の言葉を使わない。自動投稿は本人が許可した場合のみ・設定でいつでもオフにできることを書く。利用規約(EULA)・プライバシーポリシーのリンクを入れる)
   3. スクリーンショットを、新しい文言の画面で撮り直したものに差し替える(「バレる」「監視」「ペナルティ」等が写っているものを残さない)
   4. 「価格および配信状況」で配信する国と地域をすべての国と地域にする(requirements.md 1: 全世界)
@@ -78,8 +78,8 @@ Work 13: ビルドのアップロードと審査への提出
   2. Organizer で「Distribute App」→「App Store Connect」→「Upload」
   3. App Store Connect の TestFlight タブでビルドの処理が「完了」になるのを待つ(輸出コンプライアンスの質問は ITSAppUsesNonExemptEncryption=false により出ない見込み)
   4. バージョンのページでビルドを選び、サブスク2商品を「審査用に追加」で紐付ける
-  5. 「App Review に関する情報」の Notes に docs/review/app-review-notes.md の英文を貼り、Sign-In Information に審査用Xアカウント(Work 11)の ID とパスワードを入れる
-  6. 提出する。却下メッセージのスレッド(Resolution Center)にも、docs/review/app-review-notes.md の「Resolution Center への返信」の英文を送る
+  5. 「App Review に関する情報」の Notes に store-review/app-review-notes.md の英文を貼り、Sign-In Information に審査用Xアカウント(Work 11)の ID とパスワードを入れる
+  6. 提出する。却下メッセージのスレッド(Resolution Center)にも、store-review/app-review-notes.md の「Resolution Center への返信」の英文を送る
   7. 審査の結果を Claude に共有する
 最終ライン: progress 28-2
 

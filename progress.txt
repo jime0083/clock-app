@@ -29,78 +29,7 @@
 
 ※ Phase 29(環境づくり)は 2026-12-30 完了し archive.txt へ移動
 
-=====================================
-Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
-=====================================
-
-[x] 30-1 利用者に見える文言の置き換え(日本語・英語)  【軽】+ okiroya-store-check
-    内容: src/locales/ja.json・en.json の罰・恥・圧力の表現を、requirements.md 1 の言い方に置き換える。対象:
-          auth.tagline2・pay.tagline2・pay.benefit1〜3(requirements.md 4-2 の初回⑤の3項目)・sns.subtitle/description/disconnectConfirmMessage・
-          setup.step2Description・setup.connectXDescription・setup.welcome(英語名 WakeCheckSquat)・autoPost.description/examplePost(3-4 の新しい文面)・
-          notification.oversleepPosted・penalty.postText(3-4 の新しい文面)。UI の構成・スタイルは変えない
-    完了条件: (1) ja/en の全文言に requirements.md 1 の「使わない言葉」が無い(demo.* は 30-3 で削除するため対象外)
-              (2) autoPost.examplePost・penalty.postText が 3-4 の文面と一致 (3) i18n のテスト・型チェック・lint が通る
-              (4) okiroya-store-check が PASS
-    ※完了(2026-12-30): okiroya-store-check PASS(1回目は tagline3「絶対に起きれる」/"guarantees" が Guideline 2.3 の観点で FAIL → ユーザー決定の新タグラインと英語の単複に直し再確認で PASS。使わない言葉・旧名なし。tsc OK・lint 64件・Jest)
-
-[x] 30-2 審査用デモログインの削除  【重】
-    内容: LoginScreen の隠し操作(7回タップ)、authService の signInDemo / isDemoSignInAvailable、app.config.ts の extra.demo、
-          .env.example の DEMO_ACCOUNT_* を削除する。ログイン画面の見た目は変えない
-    完了条件: (1) コードに signInDemo・isDemoSignInAvailable・extra.demo・DEMO_ACCOUNT の参照が無い
-              (2) Google / Apple ログインのテストが通る (3) 型チェック・lint・Jest が通る
-    ※完了(2026-12-30): レビューPASS(デモ関連の参照0件・ログイン画面のスタイル無変更・authFlow 12件・tsc OK・lint 64件・Jest 22スイート396件)。.env の DEMO_ACCOUNT_* はユーザーが削除済み
-
-[x] 30-3 ホームのデモ投稿ボタンの削除  【普通】
-    内容: HomeScreen の「デモ: 寝坊ペナルティ投稿」ボタンと handleDemoPenaltyPost・isDemoPosting、ja/en の demo.* を削除する。ほかのホームの見た目は変えない
-    完了条件: (1) HomeScreen と locales に demoPenaltyPost・demo.* の参照が無い (2) 型チェック・lint・Jest が通る
-    ※完了(2026-12-30): レビューPASS(デモ関連のみ削除・他の要素とスタイルは無変更・JSON 妥当・tsc OK・lint 64件・Jest 23スイート403件)
-
-[x] 30-4 demoPenaltyPost 関数の削除  【重】
-    内容: functions/src/index.ts の onCall demoPenaltyPost とテストを削除する(本番からの削除は manual-work Work 10 のデプロイで行う)
-    完了条件: (1) functions に demoPenaltyPost が無い (2) functions のビルド・Jest が通る
-    ※完了(2026-12-30): レビューPASS(src・lib とも demoPenaltyPost 無し・他関数/import に影響無し・functions build OK・Jest 3スイート21件)
-
-[x] 30-5 testPenalty 関数の削除  【重】
-    内容: functions/src/index.ts の onRequest testPenalty とテストを削除する。testAlarm(API キー付き・通知のみ)は残す
-    完了条件: (1) functions に testPenalty が無く testAlarm は残っている (2) functions のビルド・Jest が通る
-    ※完了(2026-12-30): レビューPASS(src・lib とも testPenalty 無し・testAlarm は変更無し・lib は再ビルドと一致・functions build OK・Jest 3スイート21件)
-
-[x] 30-6 寝坊の日数をサーバーで数える  【重】
-    内容: requirements.md 3-3。checkSquatCompletion が寝坊と判定したとき、1回のアラームにつき1回だけ stats.totalFailures / monthlyFailures を加算する
-          (月は利用者の timezone で判定。stats.currentMonth が変わっていれば monthlyFailures を1から数え直す。スクワット回数の月の扱いとぶつからないよう、
-          currentMonth を変えるときは monthlySquats も今のアプリ側と同じ規則で0にする)。加算は投稿の有無・同意の有無・課金に関係なく行う
-          (課金切れの扱いは 32-4 で決める)。重複防止のため、加算済みの印(例: users の failureCountedAt)をアラームごとに持つ
-    完了条件: (1) 寝坊1回で totalFailures/monthlyFailures が1だけ増えるテスト (2) 毎分の再実行で二重に増えないテスト
-              (3) 月が変わったときに monthlyFailures が1になるテスト (4) functions のビルド・Jest が通る
-    ※完了(2026-12-30): レビューPASS(recordFailureForUser をトランザクションで追加・failureCountedAt で二重加算防止・タイムゾーンの月で数え直し・既存のスキップ条件より後に呼ぶ・functions build OK・Jest 3スイート25件)。レビュー指摘: 加算と投稿が並行実行のため、加算だけ失敗すると永久に抜け、投稿の N/M も加算前の値になる → 30-8 で「加算を待ってから投稿・加算失敗なら投稿しない」に直す
-
-[x] 30-7 アプリ側の寝坊の加算をやめる  【重】
-    内容: historyService(recordWakeUpHistory)の stats.totalFailures / monthlyFailures の加算をやめる(success=false の履歴の記録は残す)。
-          スクワット回数の加算・history の記録は今のまま。userService の失敗加算の関数に呼び出し元が無ければ、そのままにして報告する(範囲外の削除はしない)
-    完了条件: (1) 失敗の履歴を記録しても stats の寝坊日数が増えないテスト (2) スクワット回数は今までどおり増えるテスト
-              (3) 型チェック・lint・Jest が通る
-    ※完了(2026-12-30): レビューPASS(寝坊の加算をやめ、月替わりは monthlyFailures=0 に。追加で「今月」の判定を UTC から端末のローカルの年月(src/utils/dateUtils.ts getLocalYearMonth)にそろえた。テストの TZ 依存を jest.config.js で Asia/Tokyo 固定にして解消。tsc OK・lint 64件・Jest 23スイート403件、TZ=UTC/America/New_York でも同じ)
-
-[x] 30-8 新しい投稿文と回数  【重】+ okiroya-store-check
-    ※開始前確認: 30-6 完了
-    内容: checkSquatCompletion で recordFailureForUser(30-6)を await してから、その戻り値(加算後の stats)を使って投稿する順番に直す。加算が失敗した回は投稿もせず、次の実行でやり直す(30-6 のレビュー指摘)。
-          postPenaltyTweetForUser の投稿文を requirements.md 3-4 の日本語・英語の文面にする({時刻}=アラーム時刻 HH:mm、{N}=stats.monthlyFailures、
-          {M}=stats.totalFailures。30-6 の加算の後の値を使う)。Problem 52 の「末尾にローカル日時を付ける」処理は削除する。英語の回数の行は回数が1なら "time"・2以上なら "times"(requirements.md 3-4)
-    完了条件: (1) ja/en の投稿文が 3-4 と一字一句一致するテスト (2) N・M に加算後の値が入るテスト
-              (3) 最大の値(23:59・N=31・M=9999)で X の重み付き文字数が280以下のテスト (4) functions のビルド・Jest が通る
-              (5) okiroya-store-check が PASS
-    ※完了(2026-12-30): レビューPASS・okiroya-store-check PASS(加算を await してから加算後の N/M で投稿・加算失敗なら投稿しない・投稿失敗時は加算せず投稿だけ再試行(レビュー担当がテスト追加)・ja/en が 3-4 と一致・英語の単複・最大値で ja194/en211・Problem 52 の日時付与を削除。functions build OK・Jest 3スイート32件)
-
-[x] 30-9 審査メモ・Resolution Center への返信文・掲載情報の下書き  【軽】+ okiroya-store-check
-    内容: docs/review/app-review-notes.md(下書きは 2026-12-30 作成済み)を requirements.md に合わせて仕上げる(Phase 31〜33 の内容も仕様どおりに書く)。App Store の説明文・キーワード・
-          サブタイトル(日本語・英語)の下書きを docs/review/app-store-listing.md に作る(合格タイマー docs/review/app-store-listing.md と同じ言い方)
-    完了条件: (1) 下書きが requirements.md と一致 (2) okiroya-store-check が PASS
-    ※完了(2026-12-30): okiroya-store-check PASS(1回目は日本語投稿文の {time} 表記で FAIL → {時刻} に修正し再確認で PASS。投稿文が 3-4 と一致・使わない言葉/旧名/誇大表現なし・文字数上限内)。メニューのスイッチの英語名は 31-4 で確定させてから提出
-
-[x] 30-10 未ログイン起動時の RevenueCat ログアウトのエラー(Problem 61)  【軽】
-    内容: エラーの全文を確かめ、原因が匿名ユーザーでの logOut であれば、purchaseService.logoutRevenueCat で Purchases.isAnonymous() が true のときは logOut を呼ばないようにする。課金の動きは変えない
-    完了条件: (1) 匿名のときに logOut を呼ばないテスト (2) ログイン済みからのログアウトでは今までどおり logOut を呼ぶテスト (3) 型チェック・lint・Jest が通る
-    ※完了(2026-12-30): 【軽】メインが差分とテストを確認(エラー全文は RevenueCat 5.106.0 のソースで "LogOut was called but the current user is anonymous." と確定。isAnonymous が true なら logOut を呼ばない・失敗時は従来どおり logOut。tsc OK・lint 64件・Jest 22スイート394件)
+※ Phase 30(審査対応)は 2026-12-30 完了し archive.txt へ移動
 
 =====================================
 Phase 31: 初回設定の流れ(Problem 57)
@@ -227,7 +156,7 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
 
 [ ] 27-6 文言・掲載情報・審査メモの最終確認  【軽】+ okiroya-store-check
     ※開始前確認: 30-9 の下書き完了(Phase 31〜33 で仕様が変わっていれば下書きも直してから)
-    内容: ja/en・投稿文・Purpose String・docs/review/ の審査メモと返信文・掲載情報の下書きを okiroya-store-check で全件確認する
+    内容: ja/en・投稿文・Purpose String・store-review/ の審査メモと返信文・掲載情報の下書きを okiroya-store-check で全件確認する
     完了条件: (1) okiroya-store-check が PASS
 
 [ ] 27-7 実機での確認  【手動】

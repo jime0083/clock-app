@@ -14,7 +14,7 @@ model: sonnet
    - `src/locales/ja.json`・`src/locales/en.json`(利用者に見える全文言)
    - `functions/src/index.ts` の投稿文・通知文(利用者・フォロワーに見える文字列)
    - `app.config.ts` の Info.plist の説明文(Purpose String)
-   - `docs/review/` の審査メモ・返信文(app-review-notes.md)とストア掲載情報の下書き(app-store-listing.md)
+   - `store-review/` の審査メモ・返信文(app-review-notes.md)とストア掲載情報の下書き(app-store-listing.md)
 3. 次の観点で1件ずつ判定する:
    - 罰・恥・圧力・晒し・監視を想起させる言葉が無い(例: ペナルティ/罰/Shame/恥/バレる/監視/プレッシャー/晒す/愚か/penalty/punish/shame/pressure/watching/foolish)
    - 「寝坊していないかをフォロワーがチェック」「起床の習慣づくりを後押し」の言い方になっている
