@@ -73,6 +73,80 @@ describe('xAuthService', () => {
       );
     });
 
+    it('should fetch the profile image URL and @username (user.fields=profile_image_url)', async () => {
+      mockOpenAuthSessionAsync.mockResolvedValue({ type: 'success', url: CALLBACK_BASE });
+      const mockFetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              access_token: 'access-token-1',
+              refresh_token: 'refresh-token-1',
+              expires_in: 7200,
+              token_type: 'bearer',
+              scope: 'tweet.write',
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              data: {
+                id: '1',
+                name: 'Test',
+                username: 'testuser',
+                profile_image_url: 'https://pbs.twimg.com/profile_images/1/avatar.jpg',
+              },
+            }),
+        });
+      (global as unknown as { fetch: jest.Mock }).fetch = mockFetch;
+
+      const result = await startXAuth();
+
+      expect(result.success).toBe(true);
+      expect(result.connection).toEqual(
+        expect.objectContaining({
+          username: 'testuser',
+          profileImageUrl: 'https://pbs.twimg.com/profile_images/1/avatar.jpg',
+        })
+      );
+      // user.fields=profile_image_url がユーザー情報の取得リクエストに含まれる
+      const userInfoCall = mockFetch.mock.calls.find(([url]) =>
+        String(url).includes('/users/me')
+      );
+      expect(userInfoCall?.[0]).toContain('user.fields=profile_image_url');
+    });
+
+    it('should set profileImageUrl to null when the account has no profile image', async () => {
+      mockOpenAuthSessionAsync.mockResolvedValue({ type: 'success', url: CALLBACK_BASE });
+      (global as unknown as { fetch: jest.Mock }).fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              access_token: 'access-token-1',
+              refresh_token: 'refresh-token-1',
+              expires_in: 7200,
+              token_type: 'bearer',
+              scope: 'tweet.write',
+            }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          // X API omits profile_image_url when the account has no profile image set
+          json: () => Promise.resolve({ data: { id: '1', name: 'Test', username: 'testuser' } }),
+        });
+
+      const result = await startXAuth();
+
+      expect(result.success).toBe(true);
+      expect(result.connection).toEqual(
+        expect.objectContaining({ username: 'testuser', profileImageUrl: null })
+      );
+    });
+
     it('should report cancellation', async () => {
       mockOpenAuthSessionAsync.mockResolvedValue({ type: 'cancel' });
 

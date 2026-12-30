@@ -42,6 +42,9 @@ export interface SNSConnection {
   refreshToken: string | null;
   connectedAt: Timestamp | null;
   username: string | null;
+  // 連携したアカウントのアイコン画像URL（X API GET /2/users/me, user.fields=profile_image_url）。
+  // アイコンが設定されていない場合は null（画面側は人型アイコンを表示する）
+  profileImageUrl: string | null;
 }
 
 export interface SNSConnections {
@@ -128,6 +131,7 @@ export const defaultSNSConnection: SNSConnection = {
   refreshToken: null,
   connectedAt: null,
   username: null,
+  profileImageUrl: null,
 };
 
 export const defaultUserStats: UserStats = {

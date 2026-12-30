@@ -14,6 +14,11 @@ interface UseXAuthReturn {
   isConnecting: boolean;
   isDisconnecting: boolean;
   error: string | null;
+  // 直近の connectX() で取得した連携情報（アイコン URL・@ユーザー名を含む）。
+  // 連携直後はこの値を使うことで、Firestore への書き込みの反映を待たずに
+  // アイコン・@ユーザー名を表示できる（初回⑦アカウントの確認・設定の再連携の確認画面用）。
+  // connectX() を呼ぶまでは null。失敗時は更新されない（直前の値のまま）
+  connection: SNSConnection | null;
   connectX: () => Promise<boolean>;
   disconnectX: (currentConnection: SNSConnection) => Promise<boolean>;
 }
@@ -23,6 +28,7 @@ export const useXAuth = (): UseXAuthReturn => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [connection, setConnection] = useState<SNSConnection | null>(null);
 
   /**
    * Connect to X using OAuth 2.0 PKCE flow
@@ -48,6 +54,9 @@ export const useXAuth = (): UseXAuthReturn => {
       // Save connection (including tokens) to Firestore.
       // Firestore security rules restrict access to the owner only.
       await updateSNSConnection(user.uid, 'x', result.connection);
+
+      // アイコン・@ユーザー名を含む連携情報を公開する(確認画面用)
+      setConnection(result.connection);
 
       return true;
     } catch (err) {
@@ -84,6 +93,8 @@ export const useXAuth = (): UseXAuthReturn => {
         // Clear connection in Firestore
         await updateSNSConnection(user.uid, 'x', defaultSNSConnection);
 
+        setConnection(null);
+
         return true;
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : 'Unknown error';
@@ -100,6 +111,7 @@ export const useXAuth = (): UseXAuthReturn => {
     isConnecting,
     isDisconnecting,
     error,
+    connection,
     connectX,
     disconnectX,
   };

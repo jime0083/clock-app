@@ -11,7 +11,9 @@ WebBrowser.maybeCompleteAuthSession();
 const X_AUTH_ENDPOINT = 'https://twitter.com/i/oauth2/authorize';
 const X_TOKEN_ENDPOINT = 'https://api.twitter.com/2/oauth2/token';
 const X_REVOKE_ENDPOINT = 'https://api.twitter.com/2/oauth2/revoke';
-const X_USER_ENDPOINT = 'https://api.twitter.com/2/users/me';
+// user.fields=profile_image_url でアイコン画像URLも併せて取得する
+// (X API GET /2/users/me, user.fields パラメータ: https://api.x.com/2/openapi.json で確認)
+const X_USER_ENDPOINT = 'https://api.twitter.com/2/users/me?user.fields=profile_image_url';
 
 const REDIRECT_URI = 'okiroya://';
 const SCOPES = ['tweet.write', 'tweet.read', 'users.read', 'offline.access'];
@@ -29,6 +31,7 @@ interface XUserResponse {
     id: string;
     name: string;
     username: string;
+    profile_image_url?: string;
   };
 }
 
@@ -168,6 +171,7 @@ export const startXAuth = async (): Promise<XAuthResult> => {
       refreshToken: tokenResult.tokens.refresh_token,
       connectedAt: Timestamp.now(),
       username: userResult.user.username,
+      profileImageUrl: userResult.user.profile_image_url ?? null,
     };
 
     return {

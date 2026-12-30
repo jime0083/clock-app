@@ -170,6 +170,7 @@ describe('Data Sync Integration', () => {
           refreshToken: 'refresh',
           connectedAt: null,
           username: 'testuser',
+          profileImageUrl: null,
         },
       },
       stats: {
@@ -276,6 +277,7 @@ describe('Data Sync Integration', () => {
           refreshToken: null,
           connectedAt: null,
           username: null,
+          profileImageUrl: null,
         },
       },
       stats: {

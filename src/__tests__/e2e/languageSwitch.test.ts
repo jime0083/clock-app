@@ -128,6 +128,7 @@ describe('E2E: Language Switch Flow', () => {
         refreshToken: null,
         connectedAt: null,
         username: null,
+        profileImageUrl: null,
       },
     },
     stats: {

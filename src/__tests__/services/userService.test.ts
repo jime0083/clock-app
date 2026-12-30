@@ -59,6 +59,7 @@ const fullUserDoc: UserDocument = {
       refreshToken: 'ref',
       connectedAt: null,
       username: 'u',
+      profileImageUrl: null,
     },
   },
   stats: {

@@ -90,6 +90,7 @@ describe('E2E: Admin Free Access Flow', () => {
         refreshToken: 'refresh',
         connectedAt: null,
         username: 'adminuser',
+        profileImageUrl: null,
       },
     },
     stats: {

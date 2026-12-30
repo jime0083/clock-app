@@ -42,11 +42,12 @@ Phase 31: 初回設定の流れ(Problem 57)
     完了条件: (1) 画面テストで ①→②→④→⑤→⑥→⑧→ホームの順に進む (2) ⑥ にスキップ・戻るが無い
               (3) 管理者・課金済みは ⑤ を飛ばして ⑥ に進む (4) 型チェック・lint・Jest が通る
 
-[ ] 31-2 X のプロフィール(アイコン・@ユーザー名)の取得  【重】
+[x] 31-2 X のプロフィール(アイコン・@ユーザー名)の取得  【重】
     内容: X 連携の直後に、連携したアカウントのアイコン URL と @ユーザー名を取得できるようにする(X API GET /2/users/me の user.fields=profile_image_url。
           今の連携処理(useXAuth / xAuthService または Functions)のどこで取るかは既存の流れに合わせる)。トークンはクライアントに残さない今の方針を守る
     完了条件: (1) 連携後にアイコン URL・@ユーザー名が取得できるテスト(API はモック) (2) アイコンが無い場合に null になるテスト
               (3) 型チェック・lint・Jest(必要なら functions も)が通る
+    ※完了(2026-12-30): レビューPASS(users/me に user.fields=profile_image_url(公式 OpenAPI で確認)・SNSConnection に profileImageUrl・useXAuth が connection を返す(connectX の boolean と即保存は変更なし)・rules/functions への影響なし・Jest 26スイート417件)。31-5 の「取り消しで旧連携に戻す」は、connectX 前の連携を保持し updateSNSConnection で戻す形で 31-5 側に実装が必要
 
 [ ] 31-3 初回⑦ アカウントの確認画面  【普通】
     ※開始前確認: 31-2 完了
