@@ -4,13 +4,14 @@
  * Tests subscription status checking including admin bypass functionality.
  */
 
-import { checkSubscriptionStatus } from '../../services/purchaseService';
+import { checkSubscriptionStatus, logoutRevenueCat } from '../../services/purchaseService';
 
 // Mock RevenueCat
 jest.mock('react-native-purchases', () => ({
   configure: jest.fn(),
   logIn: jest.fn(),
   logOut: jest.fn(),
+  isAnonymous: jest.fn(),
   getCustomerInfo: jest.fn(),
   getOfferings: jest.fn(),
   purchasePackage: jest.fn(),
@@ -29,13 +30,17 @@ jest.mock('../../services/authService', () => ({
   checkIsAdmin: jest.fn(),
 }));
 
-import Purchases from 'react-native-purchases';
+import Purchases, { CustomerInfo } from 'react-native-purchases';
 import { checkIsAdmin } from '../../services/authService';
 
 const mockedCheckIsAdmin = checkIsAdmin as jest.MockedFunction<typeof checkIsAdmin>;
 const mockedGetCustomerInfo = Purchases.getCustomerInfo as jest.MockedFunction<
   typeof Purchases.getCustomerInfo
 >;
+const mockedIsAnonymous = Purchases.isAnonymous as jest.MockedFunction<
+  typeof Purchases.isAnonymous
+>;
+const mockedLogOut = Purchases.logOut as jest.MockedFunction<typeof Purchases.logOut>;
 
 describe('purchaseService', () => {
   beforeEach(() => {
@@ -180,6 +185,36 @@ describe('purchaseService', () => {
 
       // Should still check RevenueCat and return false since entitlements empty
       expect(result).toBe(false);
+    });
+  });
+
+  describe('logoutRevenueCat', () => {
+    it('should not call logOut when the current user is anonymous', async () => {
+      mockedIsAnonymous.mockResolvedValue(true);
+
+      await logoutRevenueCat();
+
+      expect(mockedIsAnonymous).toHaveBeenCalled();
+      expect(mockedLogOut).not.toHaveBeenCalled();
+    });
+
+    it('should call logOut as before when the current user is logged in', async () => {
+      mockedIsAnonymous.mockResolvedValue(false);
+      mockedLogOut.mockResolvedValue({} as unknown as CustomerInfo);
+
+      await logoutRevenueCat();
+
+      expect(mockedIsAnonymous).toHaveBeenCalled();
+      expect(mockedLogOut).toHaveBeenCalled();
+    });
+
+    it('should still attempt logOut when isAnonymous() itself fails', async () => {
+      mockedIsAnonymous.mockRejectedValue(new Error('isAnonymous failed'));
+      mockedLogOut.mockResolvedValue({} as unknown as CustomerInfo);
+
+      await logoutRevenueCat();
+
+      expect(mockedLogOut).toHaveBeenCalled();
     });
   });
 });

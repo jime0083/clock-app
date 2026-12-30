@@ -50,6 +50,22 @@ export const setRevenueCatUserId = async (userId: string): Promise<void> => {
 // Logout from RevenueCat
 export const logoutRevenueCat = async (): Promise<void> => {
   try {
+    // RevenueCat の logOut は、現在のユーザーが既に匿名のときはエラーを返す
+    // (ErrorCode.logOutAnonymousUserError: "LogOut was called but the current
+    // user is anonymous.")。未ログイン起動時に毎回エラーになるのを防ぐため、
+    // 匿名であれば logOut を呼ばない。isAnonymous() の呼び出し自体が失敗した
+    // 場合は、今までどおり logOut を試みる(課金の動きは変えない)。
+    let isAnonymous = false;
+    try {
+      isAnonymous = await Purchases.isAnonymous();
+    } catch (isAnonymousError) {
+      console.error('Error checking RevenueCat anonymous state:', isAnonymousError);
+    }
+
+    if (isAnonymous) {
+      return;
+    }
+
     await Purchases.logOut();
   } catch (error) {
     console.error('Error logging out from RevenueCat:', error);

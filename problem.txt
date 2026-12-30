@@ -2204,7 +2204,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
-## Problem 61: 未ログインで起動すると「Error logging out from RevenueCat」が出る(2026-12-30)
+## Problem 61: 未ログインで起動すると「Error logging out from RevenueCat」が出る(2026-12-30) [解決済み 2026-12-30・progress 30-10。エラー全文は "LogOut was called but the current user is anonymous."(RevenueCat 5.106.0 のソースで確認)]
 
 ### 症状
 - progress 29-3 のシミュレータでの起動確認で、ログイン画面の下に開発ビルドの赤い表示「Error logging out from RevenueCat: Error: L...」が出た(スクリーンショット scratchpad/29-3-launch2.png)

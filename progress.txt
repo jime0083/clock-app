@@ -88,9 +88,10 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
           サブタイトル(日本語・英語)の下書きを docs/review/app-store-listing.md に作る(合格タイマー docs/review/app-store-listing.md と同じ言い方)
     完了条件: (1) 下書きが requirements.md と一致 (2) okiroya-store-check が PASS
 
-[ ] 30-10 未ログイン起動時の RevenueCat ログアウトのエラー(Problem 61)  【軽】
+[x] 30-10 未ログイン起動時の RevenueCat ログアウトのエラー(Problem 61)  【軽】
     内容: エラーの全文を確かめ、原因が匿名ユーザーでの logOut であれば、purchaseService.logoutRevenueCat で Purchases.isAnonymous() が true のときは logOut を呼ばないようにする。課金の動きは変えない
     完了条件: (1) 匿名のときに logOut を呼ばないテスト (2) ログイン済みからのログアウトでは今までどおり logOut を呼ぶテスト (3) 型チェック・lint・Jest が通る
+    ※完了(2026-12-30): 【軽】メインが差分とテストを確認(エラー全文は RevenueCat 5.106.0 のソースで "LogOut was called but the current user is anonymous." と確定。isAnonymous が true なら logOut を呼ばない・失敗時は従来どおり logOut。tsc OK・lint 64件・Jest 22スイート394件)
 
 =====================================
 Phase 31: 初回設定の流れ(Problem 57)
