@@ -8,6 +8,7 @@
 const mockUsersGet = jest.fn();
 const mockUserDocUpdate = jest.fn();
 const mockPenaltyPostsAdd = jest.fn();
+const mockAdminUsersGet = jest.fn();
 
 // In-memory per-test store backing `db.collection('users').doc(id)`. This
 // lets a transaction's tx.get() see the same fixture data the test set up
@@ -78,6 +79,9 @@ jest.mock('firebase-admin', () => {
       if (name === 'penaltyPosts') {
         return { add: (data: unknown) => mockPenaltyPostsAdd(data) };
       }
+      if (name === 'adminUsers') {
+        return { get: mockAdminUsersGet };
+      }
       return { add: jest.fn(), get: jest.fn(), doc: jest.fn(() => ({ update: jest.fn(), get: jest.fn() })) };
     },
     runTransaction: async (
@@ -121,9 +125,16 @@ const userDoc = (id: string, data: Record<string, unknown>) => {
   };
 };
 
+// Subscribed well within the paid period (requirements.md 3-5), used as the
+// default for tests that are not about subscription gating itself (32-4).
+const ACTIVE_SUBSCRIPTION = {
+  expiresAt: { toMillis: () => NOW_MS + 30 * 24 * 60 * 60 * 1000 },
+};
+
 const connectedXUser = {
   snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
   settings: { language: 'ja', autoPostConsent: true },
+  subscription: ACTIVE_SUBSCRIPTION,
 };
 
 describe('checkSquatCompletion - duplicate prevention (Problem 20/21/26)', () => {
@@ -135,6 +146,7 @@ describe('checkSquatCompletion - duplicate prevention (Problem 20/21/26)', () =>
     jest.useFakeTimers({ now: NOW_MS });
     mockUserDocUpdate.mockResolvedValue(undefined);
     mockPenaltyPostsAdd.mockResolvedValue(undefined);
+    mockAdminUsersGet.mockResolvedValue({ docs: [] });
     (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ data: { id: 'tweet-123' } }),
@@ -272,6 +284,7 @@ describe('checkSquatCompletion - server-side failure counting (requirements.md 3
     jest.useFakeTimers({ now: NOW_MS });
     mockUserDocUpdate.mockResolvedValue(undefined);
     mockPenaltyPostsAdd.mockResolvedValue(undefined);
+    mockAdminUsersGet.mockResolvedValue({ docs: [] });
     (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ data: { id: 'tweet-123' } }),
@@ -293,6 +306,7 @@ describe('checkSquatCompletion - server-side failure counting (requirements.md 3
 
   it('increments totalFailures/monthlyFailures by exactly 1 for one oversleep, regardless of consent/X connection', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       settings: { language: 'ja', autoPostConsent: false, timezone: 'Asia/Tokyo' },
       snsConnections: { x: { connected: false } },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 }, // 6 min ago -> overslept
@@ -318,6 +332,7 @@ describe('checkSquatCompletion - server-side failure counting (requirements.md 3
 
   it('does NOT double count on repeated runs for the same alarm (re-run / retried penalty post)', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       settings: { language: 'ja', autoPostConsent: true, timezone: 'Asia/Tokyo' },
       // X not connected -> post never succeeds -> penaltyPostedAt never set,
       // so every run retries the post, but failure stats must count once.
@@ -342,6 +357,7 @@ describe('checkSquatCompletion - server-side failure counting (requirements.md 3
 
   it('resets monthlyFailures to 1 and monthlySquats to 0 when the month changes (user timezone)', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       settings: { language: 'ja', autoPostConsent: false, timezone: 'Asia/Tokyo' },
       snsConnections: { x: { connected: false } },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -369,6 +385,7 @@ describe('checkSquatCompletion - server-side failure counting (requirements.md 3
     jest.useFakeTimers({ now: boundaryNow });
 
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       settings: { language: 'ja', autoPostConsent: false, timezone: 'Pacific/Kiritimati' },
       snsConnections: { x: { connected: false } },
       lastAlarmSentAt: { toMillis: () => boundaryNow - 6 * 60 * 1000 },
@@ -400,6 +417,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
     jest.useFakeTimers({ now: NOW_MS });
     mockUserDocUpdate.mockResolvedValue(undefined);
     mockPenaltyPostsAdd.mockResolvedValue(undefined);
+    mockAdminUsersGet.mockResolvedValue({ docs: [] });
     (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: () => Promise.resolve({ data: { id: 'tweet-123' } }),
@@ -440,6 +458,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('posts the exact Japanese penalty text from requirements.md 3-4, using post-increment N/M', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -462,6 +481,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('posts the exact English penalty text with singular "time" when N=1 and M=1', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'en', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -484,6 +504,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('posts the exact English penalty text with plural "times" when N=2 and M=5', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'en', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -506,6 +527,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('does not post the penalty when recordFailureForUser fails (retried together next run)', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -532,6 +554,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('when counting succeeds but the X post itself fails, does not double count on the retry and posts with the original N/M', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -598,6 +621,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('keeps the Japanese penalty post within 280 X-weighted characters at max values (23:59, N=31, M=9999)', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'ja', autoPostConsent: true, alarmTime: '23:59', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -615,6 +639,7 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
 
   it('keeps the English penalty post within 280 X-weighted characters at max values (23:59, N=31, M=9999)', async () => {
     userDoc('user-1', {
+      subscription: ACTIVE_SUBSCRIPTION,
       snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
       settings: { language: 'en', autoPostConsent: true, alarmTime: '23:59', timezone: 'Asia/Tokyo' },
       lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
@@ -628,5 +653,79 @@ describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phas
     expect(text).toContain('Overslept 31 times this month');
     expect(text).toContain('Overslept 9999 times in total');
     expect(weightedLength(text)).toBeLessThanOrEqual(280);
+  });
+});
+
+describe('checkSquatCompletion - subscription gating (requirements.md 3-5 / Problem 57, Phase 32-4)', () => {
+  const wrapped = functionsTest.wrap(checkSquatCompletion);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    usersStore = {};
+    forceGetErrorForUserId = null;
+    jest.useFakeTimers({ now: NOW_MS });
+    mockUserDocUpdate.mockResolvedValue(undefined);
+    mockPenaltyPostsAdd.mockResolvedValue(undefined);
+    mockAdminUsersGet.mockResolvedValue({ docs: [] });
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ data: { id: 'tweet-123' } }),
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  afterAll(() => {
+    functionsTest.cleanup();
+  });
+
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+  it('does NOT post or count a failure once the 3-day grace period has lapsed (猶予切れ)', async () => {
+    userDoc('user-1', {
+      ...connectedXUser,
+      // Expired 4 days ago - past the 3-day grace period.
+      subscription: { expiresAt: { toMillis: () => NOW_MS - 4 * ONE_DAY_MS } },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 }, // 6 min ago -> would otherwise oversleep
+      stats: { totalFailures: 5, monthlyFailures: 2, currentMonth: '2026-07', monthlySquats: 30 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    expect(mockPenaltyPostsAdd).not.toHaveBeenCalled();
+    expect(
+      mockUserDocUpdate.mock.calls.some(
+        ([id, patch]) =>
+          id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'stats.totalFailures')
+      )
+    ).toBe(false);
+  });
+
+  it('still posts and counts a failure for an admin even past their own expiresAt (管理者)', async () => {
+    mockAdminUsersGet.mockResolvedValue({
+      docs: [{ data: () => ({ uid: 'user-1' }) }],
+    });
+    userDoc('user-1', {
+      ...connectedXUser,
+      settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00' },
+      // Expired 100 days ago - far past the grace period, but admin.
+      subscription: { expiresAt: { toMillis: () => NOW_MS - 100 * ONE_DAY_MS } },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 0, monthlyFailures: 0, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    expect(mockPenaltyPostsAdd).toHaveBeenCalledTimes(1);
+    expect(
+      mockUserDocUpdate.mock.calls.some(
+        ([id, patch]) =>
+          id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'stats.totalFailures')
+      )
+    ).toBe(true);
   });
 });

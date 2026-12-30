@@ -785,13 +785,27 @@ export const checkSquatCompletion = onSchedule(
 
     try {
       // Get all users
-      const allUsersSnapshot = await db.collection("users").get();
+      const [allUsersSnapshot, adminUserIds] = await Promise.all([
+        db.collection("users").get(),
+        getAdminUserIds(),
+      ]);
 
       const penaltyPromises: Promise<void>[] = [];
 
       for (const doc of allUsersSnapshot.docs) {
         const userId = doc.id;
         const userData = doc.data();
+
+        // requirements.md 3-5: the server never sends an alarm notification
+        // to a user whose subscription has expired (past the 3-day grace
+        // period) and who is not an admin (checkAlarms / 32-3), so that user
+        // never actually overslept a delivered alarm — do not count a
+        // failure or post a penalty for them here either.
+        if (!isUserSubscribed(userId, userData, adminUserIds, now)) {
+          console.log(`User ${userId}: Not subscribed, skipping penalty check`);
+          continue;
+        }
+
         const lastAlarmSentAt = userData.lastAlarmSentAt;
         const squatCompletedAt = userData.squatCompletedAt;
         const penaltyPostedAt = userData.penaltyPostedAt;

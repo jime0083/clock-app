@@ -54,10 +54,11 @@ Phase 32: 課金切れ(Problem 57)
     完了条件: (1) 期限内・猶予内・猶予切れ・未保存・管理者 の5通りのテスト (2) functions のビルド・Jest が通る
     ※完了(2026-12-31): レビューPASS(isUserSubscribed・getAdminUserIds を export。expiresAt+3日で判定・管理者は adminUsers の uid フィールド・adminUsers は1回の実行で1回だけ読む・Timestamp 以外が来ても例外にならない。本物の checkAlarms で5通りのテスト。functions build OK・Jest 3スイート37件)。adminUsers の読み込みが失敗するとその回の checkAlarms は全体が失敗する(users の読み込み失敗と同じ扱い。毎分の再実行で回復)
 
-[ ] 32-4 サーバー: checkSquatCompletion の課金判定  【重】
+[x] 32-4 サーバー: checkSquatCompletion の課金判定  【重】
     ※開始前確認: 32-3 完了(共通の判定関数を使う)
     内容: checkSquatCompletion の投稿の条件に 32-3 の判定を足す。寝坊の加算(30-6)は課金切れの人には行わない(アラームの通知も送らないため)
     完了条件: (1) 猶予切れの人は投稿も加算もされないテスト (2) 管理者は投稿されるテスト (3) functions のビルド・Jest が通る
+    ※完了(2026-12-31): レビューPASS(実行の最初に getAdminUserIds を1回、ループの先頭(加算・投稿より前)で isUserSubscribed が false なら continue。課金切れの人の stats 等に書き込みなし。本物の checkSquatCompletion でテスト。functions build OK・Jest 3スイート39件)。注: 課金切れの前に端末に予約済みのローカル通知で鳴った場合もサーバーは数えない(3-5 の意図どおり)
 
 =====================================
 Phase 33: アラーム - AlarmKit(Problem 56)
