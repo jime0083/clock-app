@@ -80,15 +80,16 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
 [ ] 30-8 新しい投稿文と回数  【重】+ okiroya-store-check
     ※開始前確認: 30-6 完了
     内容: postPenaltyTweetForUser の投稿文を requirements.md 3-4 の日本語・英語の文面にする({時刻}=アラーム時刻 HH:mm、{N}=stats.monthlyFailures、
-          {M}=stats.totalFailures。30-6 の加算の後の値を使う)。Problem 52 の「末尾にローカル日時を付ける」処理は削除する
+          {M}=stats.totalFailures。30-6 の加算の後の値を使う)。Problem 52 の「末尾にローカル日時を付ける」処理は削除する。英語の回数の行は回数が1なら "time"・2以上なら "times"(requirements.md 3-4)
     完了条件: (1) ja/en の投稿文が 3-4 と一字一句一致するテスト (2) N・M に加算後の値が入るテスト
               (3) 最大の値(23:59・N=31・M=9999)で X の重み付き文字数が280以下のテスト (4) functions のビルド・Jest が通る
               (5) okiroya-store-check が PASS
 
-[ ] 30-9 審査メモ・Resolution Center への返信文・掲載情報の下書き  【軽】+ okiroya-store-check
+[x] 30-9 審査メモ・Resolution Center への返信文・掲載情報の下書き  【軽】+ okiroya-store-check
     内容: docs/review/app-review-notes.md(下書きは 2026-12-30 作成済み)を requirements.md に合わせて仕上げる(Phase 31〜33 の内容も仕様どおりに書く)。App Store の説明文・キーワード・
           サブタイトル(日本語・英語)の下書きを docs/review/app-store-listing.md に作る(合格タイマー docs/review/app-store-listing.md と同じ言い方)
     完了条件: (1) 下書きが requirements.md と一致 (2) okiroya-store-check が PASS
+    ※完了(2026-12-30): okiroya-store-check PASS(1回目は日本語投稿文の {time} 表記で FAIL → {時刻} に修正し再確認で PASS。投稿文が 3-4 と一致・使わない言葉/旧名/誇大表現なし・文字数上限内)。メニューのスイッチの英語名は 31-4 で確定させてから提出
 
 [x] 30-10 未ログイン起動時の RevenueCat ログアウトのエラー(Problem 61)  【軽】
     内容: エラーの全文を確かめ、原因が匿名ユーザーでの logOut であれば、purchaseService.logoutRevenueCat で Purchases.isAnonymous() が true のときは logOut を呼ばないようにする。課金の動きは変えない
@@ -239,3 +240,11 @@ Phase 28: ビルド・提出 ※ Phase 27 完了後
 [ ] 28-2 提出と結果の確認  【手動】
     ※ manual-work Work 11〜13 で実施(審査用Xアカウント・掲載情報・提出と返信)
     完了条件: (1) 審査承認・App Store 公開を確認 (2) 却下された場合は problem.txt に記録して対応を決める
+
+=====================================
+将来的に実装する機能(今回のリリースの範囲外。着手前に詳細仕様をヒアリングし requirements.md に追記してから Phase を作る)
+=====================================
+
+- [ ] アラームを鳴らす日をユーザーが選べる機能(2026-12-30 ユーザーからのメモ)
+  ※ 今のアプリにも「曜日を選ぶ」機能(初回設定 ② の曜日・アラーム設定)はある。今回の機能が、特定の日付を選ぶ・休みの日を指定する・祝日を除くなど、
+     今の曜日選択と何が違うのかを着手前に確認する(合格タイマーの「休みの曜日」の仕様 /Users/jime0083/gokaku/requirements.md 11 も参考になる)
