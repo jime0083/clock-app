@@ -42,8 +42,8 @@ turned off at any time in Settings.
    and asks "Allow" or "Don't allow". The default is OFF; nothing is posted
    unless the user taps "Allow". Both choices lead to the Home screen and do
    not limit any paid feature.
-   To turn it off later: open the menu > "Auto-post to X when
-   overslept" switch. It can also be changed in "SNS connection".
+   To turn it off later: open the menu > "Auto-post to X when I
+   oversleep" switch. It can also be changed in "SNS connection".
 
 5) WHAT GETS POSTED, AND WHEN
    Only when ALL of these are true: the user overslept (did not finish 10
@@ -106,7 +106,7 @@ We have revised the app and its metadata as follows:
 1. Opt-in and opt-out: The oversleep post to X is OFF by default. It is
    made only after the user reads the exact post text and taps "Allow"
    right after linking their own X account. It can be turned off at any time
-   from the menu ("Auto-post to X when overslept"). Declining does not limit
+   from the menu ("Auto-post to X when I oversleep"). Declining does not limit
    any paid feature.
 2. Content: The post is a neutral, first-person note on the user's own
    account ("I planned to wake up at 6:30 today, but I overslept. I won't
@@ -134,6 +134,5 @@ Details and review steps are in the App Review Notes. Thank you.
 - 返信: ①オプトイン/オプトアウト ②投稿内容は本人の中立な一人称 ③アプリ名・説明文・スクリーンショットの文言を中立的な表現に書き直した、と説明する
 
 ## 提出前に直すこと(progress 30-9 で確認・反映済み)
-- メニューのスイッチの英語の表示名("Auto-post to X when overslept")は、31-4(メニューの自動投稿 ON/OFF の実装)がまだ未着手(2026-12-30時点)のため、
-  requirements.md 4-2 の日本語表示名「寝坊時のXへの自動投稿」をそのまま英訳した仮置き。31-4 で実際の表示名が決まったら、この文言と一致させてから提出すること
+- メニューのスイッチの英語の表示名は、31-4 で実装した autoPost.settingLabel の "Auto-post to X when I oversleep"(日本語「寝坊時にXへ自動投稿する」)に合わせた(2026-12-30 修正済み)
 - 5) の投稿文が requirements.md 3-4 と一字一句一致していることを確認済み(2026-12-30。日本語の投稿文は {時刻} をそのまま使用。英語の回数の行は 1 のとき "time"、2以上のとき "times" になることも明記した)

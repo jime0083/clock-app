@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -10,21 +10,13 @@ import {
   ActivityIndicator,
   Switch,
 } from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInDown,
-  SlideOutDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { useXAuth } from '@/hooks/useXAuth';
 import { useAuth } from '@/contexts/AuthContext';
-import { getUserDocument, updateUserSettings } from '@/services/userService';
+import { useAutoPostConsent } from '@/hooks/useAutoPostConsent';
 import { SNSConnection, defaultSNSConnection } from '@/types/firestore';
 
 interface SNSConnectionModalProps {
@@ -47,32 +39,12 @@ export const SNSConnectionModal: React.FC<SNSConnectionModalProps> = ({
   const isConnected = currentConnection?.connected ?? false;
   const username = currentConnection?.username;
 
-  // 寝坊時のX自動投稿のオプトアウト（設定でON/OFF・Problem 55）
-  const [autoPostEnabled, setAutoPostEnabled] = useState(false);
-
-  useEffect(() => {
-    const loadAutoPost = async () => {
-      if (!visible || !user?.uid) return;
-      try {
-        const userDoc = await getUserDocument(user.uid);
-        setAutoPostEnabled(userDoc?.settings?.autoPostConsent ?? false);
-      } catch (err) {
-        console.error('Error loading auto-post setting:', err);
-      }
-    };
-    loadAutoPost();
-  }, [visible, user?.uid]);
-
-  const handleToggleAutoPost = async (value: boolean) => {
-    if (!user?.uid) return;
-    setAutoPostEnabled(value);
-    try {
-      await updateUserSettings(user.uid, { autoPostConsent: value });
-    } catch (err) {
-      console.error('Error updating auto-post setting:', err);
-      setAutoPostEnabled(!value); // revert on failure
-    }
-  };
+  // 寝坊時のX自動投稿のオプトアウト（設定でON/OFF・Problem 55）。
+  // 読み込み・保存の処理は MenuDrawer と共通（Problem 57 / 31-4）
+  const { enabled: autoPostEnabled, toggle: handleToggleAutoPost } = useAutoPostConsent({
+    uid: user?.uid,
+    active: visible,
+  });
 
   const handleConnect = async () => {
     const success = await connectX();

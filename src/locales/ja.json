@@ -7,7 +7,9 @@
     "note": "この設定は後から「設定」でいつでもオン・オフを変更できます。",
     "agree": "同意して自動投稿を有効にする",
     "decline": "同意しない（自動投稿しない）",
-    "settingLabel": "寝坊時にXへ自動投稿する"
+    "settingLabel": "寝坊時にXへ自動投稿する",
+    "connectXFirst": "先にXと連携してください",
+    "updateError": "設定の更新に失敗しました"
   },
   "common": {
     "ok": "OK",

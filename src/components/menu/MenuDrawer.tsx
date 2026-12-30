@@ -1,11 +1,23 @@
 import React from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, ScrollView, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  Pressable,
+  ScrollView,
+  Platform,
+  Switch,
+  Alert,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInRight, SlideOutRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { PlanType } from '@/services/purchaseService';
+import { useAuth } from '@/contexts/AuthContext';
+import { useAutoPostConsent } from '@/hooks/useAutoPostConsent';
 
 export type MenuItemId =
   | 'alarmSetting'
@@ -89,6 +101,23 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
 }) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+
+  // 寝坊時のXへの自動投稿の ON/OFF（Problem 57 / 31-4）。
+  // 読み込み・保存は SNSConnectionModal と共通
+  const {
+    enabled: autoPostEnabled,
+    isXConnected,
+    toggle: toggleAutoPost,
+  } = useAutoPostConsent({ uid: user?.uid, active: visible });
+
+  const handleAutoPostToggle = (value: boolean) => {
+    if (!isXConnected) {
+      Alert.alert(t('autoPost.connectXFirst'));
+      return;
+    }
+    toggleAutoPost(value);
+  };
 
   const settingsItems = MENU_ITEMS.filter(item => item.section === 'settings');
   const accountItems = MENU_ITEMS.filter(item => item.section === 'account');
@@ -189,6 +218,25 @@ export const MenuDrawer: React.FC<MenuDrawerProps> = ({
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('settings.title')}</Text>
               {settingsItems.map((item, index) => renderMenuItem(item, index))}
+
+              {/* 寝坊時のXへの自動投稿 ON/OFF（Problem 57 / 31-4）。X未連携では押せず案内を出す */}
+              <Animated.View entering={FadeIn.delay(100 + settingsItems.length * 50).duration(300)}>
+                <View style={styles.menuItem}>
+                  <Ionicons
+                    name="megaphone-outline"
+                    size={22}
+                    color={isXConnected ? Colors.textPrimary : Colors.textTertiary}
+                  />
+                  <Text style={[styles.menuItemText, !isXConnected && styles.menuItemTextMuted]}>
+                    {t('autoPost.settingLabel')}
+                  </Text>
+                  <Switch
+                    value={autoPostEnabled}
+                    onValueChange={handleAutoPostToggle}
+                    trackColor={{ false: Colors.cardBorder, true: Colors.primary }}
+                  />
+                </View>
+              </Animated.View>
             </View>
 
             {/* Account Section */}
@@ -333,5 +381,8 @@ const styles = StyleSheet.create({
   },
   menuItemTextDanger: {
     color: Colors.error,
+  },
+  menuItemTextMuted: {
+    color: Colors.textTertiary,
   },
 });

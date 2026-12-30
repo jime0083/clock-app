@@ -56,11 +56,12 @@ Phase 31: 初回設定の流れ(Problem 57)
     完了条件: (1) ⑥ の連携成功で ⑦ が出る (2) 「このアカウントで連携」で ⑧ へ進む (3) 「別のアカウントにする」で認可をやり直す
               (4) iPhone SE 幅でボタンが隠れない(スクリーンショット) (5) 型チェック・lint・Jest が通る
 
-[ ] 31-4 メニューに自動投稿の ON/OFF を置く  【普通】+ okiroya-store-check
+[x] 31-4 メニューに自動投稿の ON/OFF を置く  【普通】+ okiroya-store-check
     内容: MenuDrawer に「寝坊時のXへの自動投稿」の ON/OFF を直接置く(今の SNS連携設定のトグルと同じ保存処理・失敗時に元に戻す)。
           X 未連携なら押せず「先にXと連携してください」を表示。今のメニューの項目のスタイルを使う
     完了条件: (1) ON/OFF が settings.autoPostConsent に保存される (2) 保存失敗で元に戻りエラーが出る (3) X 未連携では押せず案内が出る
               (4) 型チェック・lint・Jest が通る (5) okiroya-store-check が PASS
+    ※完了(2026-12-30): レビューPASS・okiroya-store-check(文言 PASS。審査メモのスイッチ名の仮置きの食い違いはメインが "Auto-post to X when I oversleep" に修正)。useAutoPostConsent で SNS連携設定と共通化(保存失敗時のアラートが SNS連携設定にも出るようになった)。範囲外の未使用 import の整理あり(影響なし)
 
 [ ] 31-5 設定からの X 再連携に確認画面を通す  【普通】
     ※開始前確認: 31-3 完了
