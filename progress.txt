@@ -52,9 +52,10 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
     内容: HomeScreen の「デモ: 寝坊ペナルティ投稿」ボタンと handleDemoPenaltyPost・isDemoPosting、ja/en の demo.* を削除する。ほかのホームの見た目は変えない
     完了条件: (1) HomeScreen と locales に demoPenaltyPost・demo.* の参照が無い (2) 型チェック・lint・Jest が通る
 
-[ ] 30-4 demoPenaltyPost 関数の削除  【重】
+[x] 30-4 demoPenaltyPost 関数の削除  【重】
     内容: functions/src/index.ts の onCall demoPenaltyPost とテストを削除する(本番からの削除は manual-work Work 10 のデプロイで行う)
     完了条件: (1) functions に demoPenaltyPost が無い (2) functions のビルド・Jest が通る
+    ※完了(2026-12-30): レビューPASS(src・lib とも demoPenaltyPost 無し・他関数/import に影響無し・functions build OK・Jest 3スイート21件)
 
 [ ] 30-5 testPenalty 関数の削除  【重】
     内容: functions/src/index.ts の onRequest testPenalty とテストを削除する。testAlarm(API キー付き・通知のみ)は残す
