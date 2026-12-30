@@ -2126,7 +2126,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
-## Problem 58: prebuild で alarm.caf が Xcode プロジェクトに追加されない(withAlarmSound の失敗)(2026-12-30) [修正済み 2026-12-30・29-2 レビューPASS。シミュレータでの同梱確認は 29-3]
+## Problem 58: prebuild で alarm.caf が Xcode プロジェクトに追加されない(withAlarmSound の失敗)(2026-12-30) [解決済み 2026-12-30・29-3 で .app への同梱を確認]
 
 ### 症状
 - progress 29-1 の調査で、リポジトリの外の複製に `npx expo prebuild --platform ios --clean` を実行したところ、plugins/withAlarmSound.js が
@@ -2156,7 +2156,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
-## Problem 59: 今の Xcode(27.3)でシミュレータ用ビルドが失敗する(Pod のデプロイターゲットが古い)(2026-12-30)
+## Problem 59: 今の Xcode(27.3)でシミュレータ用ビルドが失敗する(Pod のデプロイターゲットが古い)(2026-12-30) [解決済み 2026-12-30・progress 29-3]
 
 ### 症状
 - progress 29-2 の検証で xcodebuild(シミュレータ iPhone 16 Pro / iOS 18.6)が BUILD FAILED
@@ -2201,3 +2201,21 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ### 対応
 - 2026-12-30 ユーザー決定: react-native-purchases を 10.16.2 に上げる(progress 29-3a)
+
+---
+
+## Problem 61: 未ログインで起動すると「Error logging out from RevenueCat」が出る(2026-12-30)
+
+### 症状
+- progress 29-3 のシミュレータでの起動確認で、ログイン画面の下に開発ビルドの赤い表示「Error logging out from RevenueCat: Error: L...」が出た(スクリーンショット scratchpad/29-3-launch2.png)
+- 画面の動き(ログイン画面の表示)には影響なし。リリースビルドでは赤い表示は出ない(console.error のみ)
+
+### 原因(コードから推定・メッセージ全文は未確認)
+- SubscriptionContext.tsx の認証変化の処理で、未ログインのときに logoutRevenueCat()(Purchases.logOut())を呼んでいる。RevenueCat はまだ匿名ユーザーのときに logOut を呼ぶとエラーを返す仕様のため、起動直後の未ログイン状態で毎回エラーになっていると考えられる
+- logoutRevenueCat は try/catch で console.error に出すだけなので、課金の動きへの影響は無い。ライブラリの更新(29-3a)の前からある作り
+
+### 影響範囲
+- 開発ビルドでの表示とログのみ
+
+### 対応
+- progress 30-10 で、logOut の前に RevenueCat の匿名ユーザーかどうか(Purchases.isAnonymous())を確かめ、匿名なら呼ばないようにする(メッセージ全文を確かめてから)

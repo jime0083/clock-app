@@ -94,6 +94,8 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
       // AlarmKit（iOS 26+）でロック画面・マナーモード中もアラームを鳴らす。キーが無いと予約できない（Problem 56）
       NSAlarmKitUsageDescription:
         '設定した起床時刻に目覚ましアラームを鳴らすために使用します。例: 画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。',
+      // オキロヤは独自の暗号化を使わない（requirements.md 8・2026-12-30）
+      ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
@@ -151,6 +153,15 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
     './plugins/withAlarmSound',
     './plugins/withPrivacyInfo',
     './plugins/withPodfileModularHeaders',
+    './plugins/withPodfileDeploymentTarget',
+    [
+      'expo-build-properties',
+      {
+        ios: {
+          deploymentTarget: '17.0',
+        },
+      },
+    ],
   ],
   extra: {
     eas: {
