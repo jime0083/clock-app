@@ -28,12 +28,62 @@ function isAuthorizedTestRequest(req: { headers: Record<string, unknown> }): boo
 const PENALTY_WINDOW_MS = 5 * 60 * 1000;
 
 // Penalty messages
-// Penalty post templates. {time} is replaced with the user's scheduled alarm
-// time. Neutral, non-defamatory wording (Problem 55 / Guideline 1.1.1).
+// Penalty post templates (requirements.md 3-4). {time} is replaced with the
+// user's scheduled alarm time (HH:mm). {N}/{N_UNIT} is this month's oversleep
+// count (stats.monthlyFailures, including today) and {M}/{M_UNIT} is the
+// all-time count (stats.totalFailures, including today) — both are the
+// post-increment values from recordFailureForUser (Phase 30-8). The counts
+// change every post, so the same wording is never duplicate content (replaces
+// the Problem 52 "append a timestamp" workaround). Neutral, non-defamatory
+// wording (Problem 55 / Guideline 1.1.1).
 const PENALTY_MESSAGES = {
-  ja: "こんばんは、今日は{time}に起きる予定でしたが寝坊しました\n明日はよい1日を始められるように頑張ります\n#オキロヤ",
-  en: "Good evening. I planned to wake up at {time} today, but I overslept.\nI'll do my best to start a better day tomorrow.\n#WakeCheck",
+  ja:
+    "本日{time}に起きる予定でしたが寝坊しました\n" +
+    "明日は寝坊しないようにします\n" +
+    "#寝坊してないかフォロワーがチェック\n" +
+    "#スクワットで確実に起きる目覚ましアプリ\n" +
+    "#オキロヤ\n" +
+    "#今月{N}回目の寝坊\n" +
+    "#累計{M}回目の寝坊",
+  en:
+    "I planned to wake up at {time} today, but I overslept.\n" +
+    "I won't oversleep tomorrow.\n" +
+    "#FollowersCheckIfIOverslept\n" +
+    "#SquatAlarmThatWakesYouUp\n" +
+    "#WakeCheckSquat\n" +
+    "Overslept {N} {N_UNIT} this month\n" +
+    "Overslept {M} {M_UNIT} in total",
 };
+
+/**
+ * English pluralization for the oversleep count lines (requirements.md 3-4):
+ * "1 time" but "2 times" / "0 times".
+ */
+function englishTimesUnit(count: number): string {
+  return count === 1 ? "time" : "times";
+}
+
+/**
+ * Build the localized penalty post text, substituting the alarm time and the
+ * post-increment oversleep counts (requirements.md 3-4).
+ */
+function buildPenaltyMessage(
+  language: string,
+  alarmTime: string,
+  monthlyFailures: number,
+  totalFailures: number
+): string {
+  const template =
+    PENALTY_MESSAGES[language as keyof typeof PENALTY_MESSAGES] ||
+    PENALTY_MESSAGES.ja;
+
+  return template
+    .replace("{time}", alarmTime)
+    .replace("{N}", String(monthlyFailures))
+    .replace("{M}", String(totalFailures))
+    .replace("{N_UNIT}", englishTimesUnit(monthlyFailures))
+    .replace("{M_UNIT}", englishTimesUnit(totalFailures));
+}
 
 // Alarm notification messages (localized by user's language setting)
 const ALARM_MESSAGES = {
@@ -472,11 +522,16 @@ async function postTweet(
 }
 
 /**
- * Post penalty tweet for a user who failed to complete squats
+ * Post penalty tweet for a user who failed to complete squats. `failureStats`
+ * must be the post-increment counts from recordFailureForUser for this same
+ * alarm occurrence (requirements.md 3-4, Phase 30-8) — the oversleep counts
+ * in the post text change every time, so the same wording is never rejected
+ * by X as duplicate content (replaces the Problem 52 timestamp workaround).
  */
 async function postPenaltyTweetForUser(
   userId: string,
-  userData: admin.firestore.DocumentData
+  userData: admin.firestore.DocumentData,
+  failureStats: { totalFailures: number; monthlyFailures: number }
 ): Promise<boolean> {
   const xConnection = userData.snsConnections?.x;
 
@@ -490,28 +545,15 @@ async function postPenaltyTweetForUser(
   const refreshToken = xConnection.refreshToken;
   const language = userData.settings?.language || "ja";
 
-  // Get penalty message based on user's language
-  // Insert the user's scheduled alarm time into the template ({time}).
+  // Get penalty message based on user's language, the scheduled alarm time
+  // ({time}) and this alarm's post-increment oversleep counts ({N}/{M}).
   const alarmTime = userData.settings?.alarmTime || "--:--";
-  const baseMessage = (
-    PENALTY_MESSAGES[language as keyof typeof PENALTY_MESSAGES] ||
-    PENALTY_MESSAGES.ja
-  ).replace("{time}", alarmTime);
-
-  // X rejects tweets with duplicate content. Append the local timestamp (down to
-  // the second, in the user's timezone) so each penalty post is unique. This
-  // also reads naturally as "the time the user overslept" (Problem 52).
-  const timezone = userData.settings?.timezone || "Asia/Tokyo";
-  const timestamp = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).format(new Date());
-  const penaltyMessage = `${baseMessage}\n${timestamp}`;
+  const penaltyMessage = buildPenaltyMessage(
+    language,
+    alarmTime,
+    failureStats.monthlyFailures,
+    failureStats.totalFailures
+  );
 
   // Try the stored access token first. X refresh tokens are single-use
   // (rotated on every refresh), so refreshing on every attempt risks
@@ -559,8 +601,8 @@ async function postPenaltyTweetForUser(
       alarmSentAt: userData.lastAlarmSentAt ?? null,
     });
 
-    // NOTE: Failure stats (stats.totalFailures / monthlyFailures) are recorded
-    // by the client (recordWakeUpHistory) to avoid double counting.
+    // Failure stats (stats.totalFailures / monthlyFailures) were already
+    // recorded by recordFailureForUser before this post (Phase 30-6/30-8).
     // penaltyPostedAt prevents duplicate penalty posts for the same alarm.
     await db.collection("users").doc(userId).update({
       penaltyPostedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -741,36 +783,41 @@ export const checkSquatCompletion = onSchedule(
         // Oversleep confirmed for this alarm (5+ minutes elapsed, or the
         // client already reported a failure) — count it exactly once,
         // regardless of auto-post consent / X connection (requirements.md
-        // 3-3). Must happen before the posting decision below.
+        // 3-3), then (if the user consents) post using the post-increment
+        // counts. recordFailureForUser is awaited before posting so the post
+        // text always carries the up-to-date {N}/{M} counts (requirements.md
+        // 3-4, Phase 30-8): if counting fails, this run does not post either
+        // — the next minute's run retries both (failureCountedAt makes the
+        // retry idempotent, so there is no double counting).
         const timezone = userData.settings?.timezone || DEFAULT_TIMEZONE;
         penaltyPromises.push(
-          recordFailureForUser(userId, alarmTime, timezone)
-            .then(() => undefined)
-            .catch((error) => {
+          (async () => {
+            let failureStats: { totalFailures: number; monthlyFailures: number };
+            try {
+              failureStats = await recordFailureForUser(userId, alarmTime, timezone);
+            } catch (error) {
               console.error(`User ${userId}: Failed to record failure stats:`, error);
-            })
-        );
+              return;
+            }
 
-        // Auto-posting requires explicit user consent (opt-in). Users who have
-        // not consented (or turned it off in settings) are never auto-posted.
-        // This is the opt-out Apple requires (Guideline 1.1.1 / Problem 55).
-        if (userData.settings?.autoPostConsent !== true) {
-          console.log(`User ${userId}: auto-post not consented, skipping penalty`);
-          continue;
-        }
+            // Auto-posting requires explicit user consent (opt-in). Users who
+            // have not consented (or turned it off in settings) are never
+            // auto-posted. This is the opt-out Apple requires (Guideline
+            // 1.1.1 / Problem 55).
+            if (userData.settings?.autoPostConsent !== true) {
+              console.log(`User ${userId}: auto-post not consented, skipping penalty`);
+              return;
+            }
 
-        // User hasn't completed squats within 5 minutes - post penalty
-        console.log(`User ${userId}: Squats not completed, posting penalty tweet`);
+            // User hasn't completed squats within 5 minutes - post penalty
+            console.log(`User ${userId}: Squats not completed, posting penalty tweet`);
 
-        const penaltyPromise = postPenaltyTweetForUser(userId, userData).then(
-          (success) => {
+            const success = await postPenaltyTweetForUser(userId, userData, failureStats);
             if (!success) {
               console.log(`User ${userId}: Penalty post failed or X not connected`);
             }
-          }
+          })()
         );
-
-        penaltyPromises.push(penaltyPromise);
       }
 
       await Promise.all(penaltyPromises);

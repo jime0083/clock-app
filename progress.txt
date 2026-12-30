@@ -81,7 +81,7 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
               (3) 型チェック・lint・Jest が通る
     ※完了(2026-12-30): レビューPASS(寝坊の加算をやめ、月替わりは monthlyFailures=0 に。追加で「今月」の判定を UTC から端末のローカルの年月(src/utils/dateUtils.ts getLocalYearMonth)にそろえた。テストの TZ 依存を jest.config.js で Asia/Tokyo 固定にして解消。tsc OK・lint 64件・Jest 23スイート403件、TZ=UTC/America/New_York でも同じ)
 
-[ ] 30-8 新しい投稿文と回数  【重】+ okiroya-store-check
+[x] 30-8 新しい投稿文と回数  【重】+ okiroya-store-check
     ※開始前確認: 30-6 完了
     内容: checkSquatCompletion で recordFailureForUser(30-6)を await してから、その戻り値(加算後の stats)を使って投稿する順番に直す。加算が失敗した回は投稿もせず、次の実行でやり直す(30-6 のレビュー指摘)。
           postPenaltyTweetForUser の投稿文を requirements.md 3-4 の日本語・英語の文面にする({時刻}=アラーム時刻 HH:mm、{N}=stats.monthlyFailures、
@@ -89,6 +89,7 @@ Phase 30: 審査対応 - 文言・デモ削除・投稿文(Problem 57)
     完了条件: (1) ja/en の投稿文が 3-4 と一字一句一致するテスト (2) N・M に加算後の値が入るテスト
               (3) 最大の値(23:59・N=31・M=9999)で X の重み付き文字数が280以下のテスト (4) functions のビルド・Jest が通る
               (5) okiroya-store-check が PASS
+    ※完了(2026-12-30): レビューPASS・okiroya-store-check PASS(加算を await してから加算後の N/M で投稿・加算失敗なら投稿しない・投稿失敗時は加算せず投稿だけ再試行(レビュー担当がテスト追加)・ja/en が 3-4 と一致・英語の単複・最大値で ja194/en211・Problem 52 の日時付与を削除。functions build OK・Jest 3スイート32件)
 
 [x] 30-9 審査メモ・Resolution Center への返信文・掲載情報の下書き  【軽】+ okiroya-store-check
     内容: docs/review/app-review-notes.md(下書きは 2026-12-30 作成済み)を requirements.md に合わせて仕上げる(Phase 31〜33 の内容も仕様どおりに書く)。App Store の説明文・キーワード・

@@ -16,6 +16,11 @@ const mockPenaltyPostsAdd = jest.fn();
 // previous run's writes (e.g. failureCountedAt).
 let usersStore: Record<string, Record<string, unknown>> = {};
 
+// When set to a user id, that user's `doc(id).get()` (used by
+// recordFailureForUser's transaction) rejects, simulating a failed stats
+// increment so a test can assert the post is skipped for that run.
+let forceGetErrorForUserId: string | null = null;
+
 // A real Firestore serverTimestamp() resolves to "now" once written. The
 // mock below returns a fixed literal (so existing assertions on the literal
 // keep working), but when a patch is actually applied to the store we swap
@@ -56,7 +61,12 @@ jest.mock('firebase-admin', () => {
         return {
           get: mockUsersGet,
           doc: (id: string) => ({
-            get: () => Promise.resolve({ data: () => usersStore[id] }),
+            get: () => {
+              if (id === forceGetErrorForUserId) {
+                return Promise.reject(new Error('Simulated Firestore get failure'));
+              }
+              return Promise.resolve({ data: () => usersStore[id] });
+            },
             update: (patch: Record<string, unknown>) => {
               mockUserDocUpdate(id, patch);
               applyPatch(id, patch);
@@ -377,5 +387,246 @@ describe('checkSquatCompletion - server-side failure counting (requirements.md 3
         'stats.monthlySquats': 0,
       })
     );
+  });
+});
+
+describe('checkSquatCompletion - penalty post content (requirements.md 3-4, Phase 30-8)', () => {
+  const wrapped = functionsTest.wrap(checkSquatCompletion);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    usersStore = {};
+    forceGetErrorForUserId = null;
+    jest.useFakeTimers({ now: NOW_MS });
+    mockUserDocUpdate.mockResolvedValue(undefined);
+    mockPenaltyPostsAdd.mockResolvedValue(undefined);
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ data: { id: 'tweet-123' } }),
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  afterAll(() => {
+    functionsTest.cleanup();
+  });
+
+  // Reads the tweet text posted via the mocked X API call (POST /2/tweets).
+  const postedText = (): string => {
+    const fetchMock = (global as unknown as { fetch: jest.Mock }).fetch;
+    const call = fetchMock.mock.calls.find(
+      ([url]: [string]) => url === 'https://api.twitter.com/2/tweets'
+    );
+    if (!call) {
+      throw new Error('No tweet was posted');
+    }
+    const body = JSON.parse((call[1] as { body: string }).body);
+    return body.text as string;
+  };
+
+  // X's weighted character count (twitter-text's default config): code
+  // points 0-4351 weigh 1, everything else (including CJK) weighs 2.
+  const weightedLength = (text: string): number => {
+    let total = 0;
+    for (const ch of text) {
+      const codePoint = ch.codePointAt(0) ?? 0;
+      total += codePoint <= 4351 ? 1 : 2;
+    }
+    return total;
+  };
+
+  it('posts the exact Japanese penalty text from requirements.md 3-4, using post-increment N/M', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 0, monthlyFailures: 0, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    expect(postedText()).toBe(
+      '本日07:00に起きる予定でしたが寝坊しました\n' +
+        '明日は寝坊しないようにします\n' +
+        '#寝坊してないかフォロワーがチェック\n' +
+        '#スクワットで確実に起きる目覚ましアプリ\n' +
+        '#オキロヤ\n' +
+        '#今月1回目の寝坊\n' +
+        '#累計1回目の寝坊'
+    );
+  });
+
+  it('posts the exact English penalty text with singular "time" when N=1 and M=1', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'en', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 0, monthlyFailures: 0, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    expect(postedText()).toBe(
+      'I planned to wake up at 07:00 today, but I overslept.\n' +
+        "I won't oversleep tomorrow.\n" +
+        '#FollowersCheckIfIOverslept\n' +
+        '#SquatAlarmThatWakesYouUp\n' +
+        '#WakeCheckSquat\n' +
+        'Overslept 1 time this month\n' +
+        'Overslept 1 time in total'
+    );
+  });
+
+  it('posts the exact English penalty text with plural "times" when N=2 and M=5', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'en', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 4, monthlyFailures: 1, currentMonth: '2026-07', monthlySquats: 10 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    expect(postedText()).toBe(
+      'I planned to wake up at 07:00 today, but I overslept.\n' +
+        "I won't oversleep tomorrow.\n" +
+        '#FollowersCheckIfIOverslept\n' +
+        '#SquatAlarmThatWakesYouUp\n' +
+        '#WakeCheckSquat\n' +
+        'Overslept 2 times this month\n' +
+        'Overslept 5 times in total'
+    );
+  });
+
+  it('does not post the penalty when recordFailureForUser fails (retried together next run)', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 0, monthlyFailures: 0, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+    forceGetErrorForUserId = 'user-1';
+
+    await wrapped();
+
+    expect(mockPenaltyPostsAdd).not.toHaveBeenCalled();
+    expect(
+      mockUserDocUpdate.mock.calls.some(
+        ([id, patch]) =>
+          id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'stats.totalFailures')
+      )
+    ).toBe(false);
+    expect(
+      mockUserDocUpdate.mock.calls.some(
+        ([id, patch]) => id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'penaltyPostedAt')
+      )
+    ).toBe(false);
+  });
+
+  it('when counting succeeds but the X post itself fails, does not double count on the retry and posts with the original N/M', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'ja', autoPostConsent: true, alarmTime: '07:00', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 0, monthlyFailures: 0, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    // First run: X API rejects the tweet (e.g. transient 500) after the
+    // stats increment already succeeded.
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.resolve({ detail: 'Internal error' }),
+    });
+
+    await wrapped();
+
+    const statsUpdateCallsAfterFirstRun = mockUserDocUpdate.mock.calls.filter(
+      ([id, patch]) => id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'stats.totalFailures')
+    );
+    expect(statsUpdateCallsAfterFirstRun).toHaveLength(1);
+    expect(statsUpdateCallsAfterFirstRun[0][1]).toEqual(
+      expect.objectContaining({ 'stats.totalFailures': 1, 'stats.monthlyFailures': 1 })
+    );
+    expect(mockPenaltyPostsAdd).not.toHaveBeenCalled();
+    expect(
+      mockUserDocUpdate.mock.calls.some(
+        ([id, patch]) => id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'penaltyPostedAt')
+      )
+    ).toBe(false);
+
+    // Second run (next minute): X API now succeeds.
+    (global as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({ data: { id: 'tweet-456' } }),
+    });
+
+    await wrapped();
+
+    // Stats must not have been incremented a second time.
+    const statsUpdateCallsAfterSecondRun = mockUserDocUpdate.mock.calls.filter(
+      ([id, patch]) => id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'stats.totalFailures')
+    );
+    expect(statsUpdateCallsAfterSecondRun).toHaveLength(1);
+
+    // The retried post must have gone out, carrying the original (not
+    // re-incremented) N/M values from the first run.
+    expect(mockPenaltyPostsAdd).toHaveBeenCalledTimes(1);
+    expect(postedText()).toBe(
+      '本日07:00に起きる予定でしたが寝坊しました\n' +
+        '明日は寝坊しないようにします\n' +
+        '#寝坊してないかフォロワーがチェック\n' +
+        '#スクワットで確実に起きる目覚ましアプリ\n' +
+        '#オキロヤ\n' +
+        '#今月1回目の寝坊\n' +
+        '#累計1回目の寝坊'
+    );
+    expect(
+      mockUserDocUpdate.mock.calls.some(
+        ([id, patch]) => id === 'user-1' && Object.prototype.hasOwnProperty.call(patch, 'penaltyPostedAt')
+      )
+    ).toBe(true);
+  });
+
+  it('keeps the Japanese penalty post within 280 X-weighted characters at max values (23:59, N=31, M=9999)', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'ja', autoPostConsent: true, alarmTime: '23:59', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 9998, monthlyFailures: 30, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    const text = postedText();
+    expect(text).toContain('#今月31回目の寝坊');
+    expect(text).toContain('#累計9999回目の寝坊');
+    expect(weightedLength(text)).toBeLessThanOrEqual(280);
+  });
+
+  it('keeps the English penalty post within 280 X-weighted characters at max values (23:59, N=31, M=9999)', async () => {
+    userDoc('user-1', {
+      snsConnections: { x: { connected: true, accessToken: 'tok', refreshToken: null } },
+      settings: { language: 'en', autoPostConsent: true, alarmTime: '23:59', timezone: 'Asia/Tokyo' },
+      lastAlarmSentAt: { toMillis: () => NOW_MS - 6 * 60 * 1000 },
+      stats: { totalFailures: 9998, monthlyFailures: 30, currentMonth: '2026-07', monthlySquats: 0 },
+    });
+    mockUsersGet.mockResolvedValue({ docs: [{ id: 'user-1', data: () => usersStore['user-1'] }] });
+
+    await wrapped();
+
+    const text = postedText();
+    expect(text).toContain('Overslept 31 times this month');
+    expect(text).toContain('Overslept 9999 times in total');
+    expect(weightedLength(text)).toBeLessThanOrEqual(280);
   });
 });
