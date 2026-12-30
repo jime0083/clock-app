@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteUserData = exports.checkSquatCompletion = exports.testAlarm = exports.checkAlarms = void 0;
 exports.getLocalTimeAndDay = getLocalTimeAndDay;
+exports.isUserSubscribed = isUserSubscribed;
 const admin = __importStar(require("firebase-admin"));
 const scheduler_1 = require("firebase-functions/v2/scheduler");
 const https_1 = require("firebase-functions/v2/https");
@@ -117,6 +118,11 @@ const ALARM_MESSAGES = {
 };
 // Fallback timezone for users who have not saved settings.timezone yet
 const DEFAULT_TIMEZONE = "Asia/Tokyo";
+// requirements.md 3-5: the saved subscription.expiresAt is treated as still
+// active for this many days afterwards, since the app may not reopen (and
+// refresh expiresAt from RevenueCat) immediately after an auto-renewal.
+const SUBSCRIPTION_GRACE_PERIOD_DAYS = 3;
+const SUBSCRIPTION_GRACE_PERIOD_MS = SUBSCRIPTION_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000;
 // Alarm dedupe is keyed per occurrence (local date + alarm time) via
 // lastAlarmOccurrence — see checkAlarms. A time-based window is NOT used:
 // it blocked legitimate consecutive alarms set minutes apart (Problem 40).
@@ -169,6 +175,49 @@ function getLocalTimeAndDay(timezone, date) {
         console.warn(`Invalid timezone "${timezone}", falling back to ${DEFAULT_TIMEZONE}`);
         return getLocalTimeAndDay(DEFAULT_TIMEZONE, date);
     }
+}
+/**
+ * Reads the adminUsers collection's "uid" fields once per scheduled run
+ * (not once per user), so admin status can be checked via Set.has() instead
+ * of a Firestore read per user (requirements.md 3-5 / Problem 57). The
+ * document ID is NOT assumed to equal the uid — only the "uid" field is
+ * authoritative (requirements.md 5).
+ */
+async function getAdminUserIds() {
+    const snapshot = await db.collection("adminUsers").get();
+    const uids = new Set();
+    for (const doc of snapshot.docs) {
+        const uid = doc.data().uid;
+        if (typeof uid === "string" && uid) {
+            uids.add(uid);
+        }
+    }
+    return uids;
+}
+/**
+ * Whether a user should be treated as subscribed on the server
+ * (requirements.md 3-5): subscription.expiresAt plus a grace period
+ * (SUBSCRIPTION_GRACE_PERIOD_MS) must be after `nowMs`, since the app may
+ * not have refreshed expiresAt yet right after an auto-renewal. A
+ * missing/null expiresAt (never purchased, or not yet saved by the app) is
+ * NOT subscribed. Admins (adminUsers) are always treated as subscribed,
+ * even past their own expiresAt. Shared by checkAlarms (32-3) and
+ * checkSquatCompletion (32-4) so the two schedules never disagree on who is
+ * subscribed.
+ */
+function isUserSubscribed(userId, userData, adminUserIds, nowMs) {
+    if (adminUserIds.has(userId)) {
+        return true;
+    }
+    const expiresAt = userData.subscription?.expiresAt;
+    if (!expiresAt) {
+        return false;
+    }
+    const expiresAtMs = expiresAt.toMillis?.() ?? new Date(expiresAt).getTime();
+    if (Number.isNaN(expiresAtMs)) {
+        return false;
+    }
+    return expiresAtMs + SUBSCRIPTION_GRACE_PERIOD_MS > nowMs;
 }
 /**
  * Send alarm notification to a user
@@ -241,11 +290,21 @@ exports.checkAlarms = (0, scheduler_1.onSchedule)({
     const oneMinuteAgo = new Date(now.getTime() - 60 * 1000);
     console.log(`Checking alarms at ${now.toISOString()}`);
     try {
-        const allUsersSnapshot = await db.collection("users").get();
+        const [allUsersSnapshot, adminUserIds] = await Promise.all([
+            db.collection("users").get(),
+            getAdminUserIds(),
+        ]);
         const sendPromises = [];
         for (const doc of allUsersSnapshot.docs) {
             const userId = doc.id;
             const userData = doc.data();
+            // requirements.md 3-5: a user whose subscription has expired (past
+            // the 3-day grace period) and who is not an admin gets neither the
+            // initial alarm notification nor re-alerts.
+            if (!isUserSubscribed(userId, userData, adminUserIds, now.getTime())) {
+                console.log(`User ${userId}: Not subscribed, skipping alarm`);
+                continue;
+            }
             const alarmTimeValue = userData.settings?.alarmTime;
             const fcmToken = userData.fcmToken;
             const language = userData.settings?.language || "ja";

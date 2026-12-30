@@ -13,6 +13,7 @@ const mockUsersGet = jest.fn();
 const mockUserDocUpdate = jest.fn();
 const mockAlarmHistoryAdd = jest.fn();
 const mockMessagingSend = jest.fn();
+const mockAdminUsersGet = jest.fn();
 
 jest.mock('firebase-admin', () => {
   const firestoreFn = jest.fn(() => ({
@@ -27,6 +28,9 @@ jest.mock('firebase-admin', () => {
       }
       if (name === 'alarmHistory') {
         return { add: (data: unknown) => mockAlarmHistoryAdd(data) };
+      }
+      if (name === 'adminUsers') {
+        return { get: mockAdminUsersGet };
       }
       return { add: jest.fn(), get: jest.fn(), doc: jest.fn(() => ({ update: jest.fn() })) };
     },
@@ -68,6 +72,8 @@ describe('checkAlarms - duplicate prevention (Problem 26)', () => {
     mockMessagingSend.mockResolvedValue('message-id-123');
     mockUserDocUpdate.mockResolvedValue(undefined);
     mockAlarmHistoryAdd.mockResolvedValue(undefined);
+    // No admins by default; individual tests override this for the admin case.
+    mockAdminUsersGet.mockResolvedValue({ docs: [] });
   });
 
   afterEach(() => {
@@ -78,9 +84,16 @@ describe('checkAlarms - duplicate prevention (Problem 26)', () => {
     functionsTest.cleanup();
   });
 
+  // Subscribed well within the paid period (requirements.md 3-5), used as
+  // the default for tests that are not about subscription gating itself.
+  const ACTIVE_SUBSCRIPTION = {
+    expiresAt: { toMillis: () => FIXED_NOW.getTime() + 30 * 24 * 60 * 60 * 1000 },
+  };
+
   const baseUser = {
     settings: { alarmTime: ALARM_TIME, alarmDays: [MONDAY], timezone: 'Asia/Tokyo', language: 'ja' },
     fcmToken: 'test-fcm-token',
+    subscription: ACTIVE_SUBSCRIPTION,
   };
 
   it('should send the alarm on first match (no lastAlarmOccurrence yet)', async () => {
@@ -244,6 +257,118 @@ describe('checkAlarms - duplicate prevention (Problem 26)', () => {
         userDoc('user-1', {
           ...baseUser,
           settings: { ...baseUser.settings, alarmDays: [] },
+        }),
+      ],
+    });
+
+    await wrapped();
+
+    expect(mockMessagingSend).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('checkAlarms - subscription gating (requirements.md 3-5 / Problem 57)', () => {
+  const wrapped = functionsTest.wrap(checkAlarms);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now: FIXED_NOW });
+    mockMessagingSend.mockResolvedValue('message-id-123');
+    mockUserDocUpdate.mockResolvedValue(undefined);
+    mockAlarmHistoryAdd.mockResolvedValue(undefined);
+    mockAdminUsersGet.mockResolvedValue({ docs: [] });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  afterAll(() => {
+    functionsTest.cleanup();
+  });
+
+  const baseUser = {
+    settings: { alarmTime: ALARM_TIME, alarmDays: [MONDAY], timezone: 'Asia/Tokyo', language: 'ja' },
+    fcmToken: 'test-fcm-token',
+  };
+
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+  it('sends the alarm for a subscription within its paid period (期限内)', async () => {
+    mockUsersGet.mockResolvedValue({
+      docs: [
+        userDoc('user-1', {
+          ...baseUser,
+          subscription: {
+            expiresAt: { toMillis: () => FIXED_NOW.getTime() + 10 * ONE_DAY_MS },
+          },
+        }),
+      ],
+    });
+
+    await wrapped();
+
+    expect(mockMessagingSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the alarm within the 3-day grace period after expiresAt (猶予内)', async () => {
+    mockUsersGet.mockResolvedValue({
+      docs: [
+        userDoc('user-1', {
+          ...baseUser,
+          // Expired 2 days ago - still within the 3-day grace period.
+          subscription: {
+            expiresAt: { toMillis: () => FIXED_NOW.getTime() - 2 * ONE_DAY_MS },
+          },
+        }),
+      ],
+    });
+
+    await wrapped();
+
+    expect(mockMessagingSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('does NOT send the alarm once the grace period has lapsed (猶予切れ)', async () => {
+    mockUsersGet.mockResolvedValue({
+      docs: [
+        userDoc('user-1', {
+          ...baseUser,
+          // Expired 4 days ago - past the 3-day grace period.
+          subscription: {
+            expiresAt: { toMillis: () => FIXED_NOW.getTime() - 4 * ONE_DAY_MS },
+          },
+        }),
+      ],
+    });
+
+    await wrapped();
+
+    expect(mockMessagingSend).not.toHaveBeenCalled();
+  });
+
+  it('does NOT send the alarm when subscription was never saved (未保存)', async () => {
+    mockUsersGet.mockResolvedValue({
+      docs: [userDoc('user-1', { ...baseUser })], // no `subscription` field at all
+    });
+
+    await wrapped();
+
+    expect(mockMessagingSend).not.toHaveBeenCalled();
+  });
+
+  it('sends the alarm for an admin even past their own expiresAt (管理者)', async () => {
+    mockAdminUsersGet.mockResolvedValue({
+      docs: [{ data: () => ({ uid: 'user-1' }) }],
+    });
+    mockUsersGet.mockResolvedValue({
+      docs: [
+        userDoc('user-1', {
+          ...baseUser,
+          // Expired 100 days ago - far past the grace period, but admin.
+          subscription: {
+            expiresAt: { toMillis: () => FIXED_NOW.getTime() - 100 * ONE_DAY_MS },
+          },
         }),
       ],
     });
