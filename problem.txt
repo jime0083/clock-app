@@ -2249,3 +2249,22 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 ### 対応(2026-12-30 ユーザー決定)
 - 連携を解除したら settings.autoPostConsent を false にする(progress 31-6)
 - 設定から連携し直したときは、アカウントの確認(⑦)のあとに初回⑧と同じ投稿の許可を出す(progress 31-5 に含める)
+
+---
+
+## Problem 63: ログイン直後に、課金中の人・管理者でも一瞬課金画面が出うる(2026-12-31)
+
+### 症状
+- progress 32-2 のレビューで発見(コードの読み取りによる。実機・シミュレータでは未確認)
+- 起動直後、Firebase のログイン状態の復元より先に RevenueCat の初期化が終わると、SubscriptionContext の handleAuthChange が未ログインとして一度動き、isLoading を false にする
+- そのあとログイン済みに変わっても、handleAuthChange の最初で isLoading を true に戻さないため、課金状態の確認(RevenueCat の呼び出しが複数)が終わるまで isLoading=false・isSubscribed=false のままになる
+- App.tsx の初回設定の確認(Firestore の読み込み1回)が先に終わると、getScreenToShow(32-2)が課金画面を返し、課金中の人や管理者にも一瞬課金画面が見える
+
+### 原因
+- handleAuthChange は最後に必ず setIsLoading(false) するが、ログイン済みの確認を始めるときに setIsLoading(true) にしていない(32-1 以前からある作り。32-2 で課金切れのときに課金画面を出すようにしたため表に出る)
+
+### 影響範囲
+- ログイン直後の画面。課金の判定そのもの(最終的な状態)は正しい
+
+### 対応
+- progress 32-5: ログイン済みになったら最初に isLoading を true にし、確認が終わってから false にする

@@ -38,7 +38,7 @@ import {
 
 // Contexts
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
+import { SubscriptionProvider, useSubscription } from '@/contexts/SubscriptionContext';
 
 // Screens
 import LoadingScreen from '@/screens/LoadingScreen';
@@ -47,7 +47,9 @@ import LoginScreen from '@/screens/LoginScreen';
 import SetupScreen from '@/screens/SetupScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import SquatMeasureScreen from '@/screens/SquatMeasureScreen';
+import SubscriptionExpiredScreen from '@/screens/SubscriptionExpiredScreen';
 import { logger } from '@/utils/logger';
+import { getScreenToShow, AppInitState } from '@/utils/appScreen';
 
 export type RootStackParamList = {
   Loading: undefined;
@@ -60,11 +62,13 @@ export type RootStackParamList = {
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-// App initialization state
-type AppInitState = 'loading' | 'language_selection' | 'ready';
-
 const AppNavigator: React.FC = () => {
   const { isInitialized, isAuthenticated, isLoading, user } = useAuth();
+  const {
+    isSubscribed,
+    isLoading: isSubscriptionLoading,
+    refreshSubscriptionStatus,
+  } = useSubscription();
   const [isSetupCompleted, setIsSetupCompleted] = useState<boolean | null>(null);
   const [isCheckingSetup, setIsCheckingSetup] = useState(false);
   const [appInitState, setAppInitState] = useState<AppInitState>('loading');
@@ -129,16 +133,20 @@ const AppNavigator: React.FC = () => {
   // This is the single source of truth for AppState handling - alarmService no longer has its own listener
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      const isResuming =
+        appStateRef.current.match(/inactive|background/) && nextAppState === 'active';
+
+      // Re-check the subscription status on resume (requirements.md 3-5 /
+      // progress.txt 32-2), so a lapsed subscription (or a purchase made
+      // elsewhere) is caught without waiting for the next app restart.
+      if (isResuming && isAuthenticated) {
+        refreshSubscriptionStatus();
+      }
+
       // Re-evaluate the alarm window whenever we come back to the foreground.
       // The schedule-based evaluation works off the cached user data, so this
       // shows the squat screen instantly without waiting for the network.
-      if (
-        appStateRef.current.match(/inactive|background/) &&
-        nextAppState === 'active' &&
-        isAuthenticated &&
-        user?.uid &&
-        isSetupCompleted
-      ) {
+      if (isResuming && isAuthenticated && user?.uid && isSetupCompleted) {
         logger.log('[App] App returned to foreground, evaluating alarm window');
         maybeTriggerAlarm('foreground');
         // The audio session can fail to activate while the app was still
@@ -153,7 +161,7 @@ const AppNavigator: React.FC = () => {
     return () => {
       subscription.remove();
     };
-  }, [isAuthenticated, user?.uid, isSetupCompleted, maybeTriggerAlarm]);
+  }, [isAuthenticated, user?.uid, isSetupCompleted, maybeTriggerAlarm, refreshSubscriptionStatus]);
 
   // Watch the user document in realtime (Problem 40): any change — the server
   // sending a new alarm (lastAlarmSentAt), a squat completion, or an alarm
@@ -334,31 +342,20 @@ const AppNavigator: React.FC = () => {
     setIsSetupCompleted(true);
   }, []);
 
-  // Determine the actual screen to show
-  const getScreenToShow = () => {
-    if (appInitState === 'loading') {
-      return 'loading';
-    }
-    if (appInitState === 'language_selection') {
-      return 'language_selection';
-    }
-    if (!isInitialized || isLoading) {
-      return 'loading';
-    }
-    if (!isAuthenticated) {
-      return 'login';
-    }
-    // Still checking setup status - show loading
-    if (isCheckingSetup || isSetupCompleted === null) {
-      return 'loading';
-    }
-    if (!isSetupCompleted) {
-      return 'setup';
-    }
-    return 'home';
-  };
-
-  const screenToShow = getScreenToShow();
+  // Determine the actual screen to show (pure decision logic lives in
+  // src/utils/appScreen.ts so it can be unit-tested without mocking every
+  // dependency App.tsx pulls in — see progress.txt 32-2)
+  const screenToShow = getScreenToShow({
+    appInitState,
+    isAuthInitialized: isInitialized,
+    isAuthLoading: isLoading,
+    isAuthenticated,
+    isCheckingSetup,
+    isSetupCompleted,
+    isAlarmRinging,
+    isSubscriptionLoading,
+    isSubscribed,
+  });
 
   // Determine if we're ready to show content (not loading state)
   const isReadyToShowContent = screenToShow !== 'loading';
@@ -392,12 +389,21 @@ const AppNavigator: React.FC = () => {
     return <SetupScreen onComplete={handleSetupComplete} />;
   }
 
-  // If alarm is ringing, show squat measurement screen
-  if (isAlarmRinging) {
+  // If alarm is ringing, show squat measurement screen (always takes
+  // priority over the subscription check — squat detection must never be
+  // missed, CLAUDE.md rule 1)
+  if (screenToShow === 'squat') {
     return <SquatMeasureScreen onComplete={handleSquatComplete} onClose={handleSquatClose} />;
   }
 
-  // Authenticated and setup completed - show home
+  // Setup completed but the subscription is not active (and the user is not
+  // an admin — isSubscribed already covers that) - show the billing screen
+  // only (requirements.md 3-5 / 4-1 / progress.txt 32-2)
+  if (screenToShow === 'subscription_expired') {
+    return <SubscriptionExpiredScreen />;
+  }
+
+  // Authenticated, setup completed, and subscribed - show home
   return (
     <Stack.Navigator
       screenOptions={{
