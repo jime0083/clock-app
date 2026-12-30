@@ -3,9 +3,11 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useRef,
   useCallback,
   ReactNode,
 } from 'react';
+import { AppState, AppStateStatus } from 'react-native';
 import { PurchasesPackage, PurchasesOffering } from 'react-native-purchases';
 import { useAuth } from './AuthContext';
 import {
@@ -17,6 +19,7 @@ import {
   getOfferings,
   purchasePackage,
   restorePurchases,
+  syncSubscriptionToFirestore,
   PlanType,
 } from '@/services/purchaseService';
 
@@ -43,6 +46,19 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
   const [isLoading, setIsLoading] = useState(true);
   const [offerings, setOfferings] = useState<PurchasesOffering | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
+  // Mirrored into refs so the AppState listener (registered once) always
+  // reads the latest values without needing to re-subscribe on every render.
+  const userUidRef = useRef<string | undefined>(user?.uid);
+  const isReadyRef = useRef(false);
+  const appStateRef = useRef(AppState.currentState);
+
+  useEffect(() => {
+    userUidRef.current = user?.uid;
+  }, [user?.uid]);
+
+  useEffect(() => {
+    isReadyRef.current = isInitialized && isAuthenticated;
+  }, [isInitialized, isAuthenticated]);
 
   // Initialize RevenueCat
   useEffect(() => {
@@ -69,6 +85,9 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
           await setRevenueCatUserId(user.uid);
           await refreshSubscriptionStatus();
           await loadOfferings();
+          // 起動時(ログイン時を含む)の有効期限・状態の保存(requirements.md 3-5)。
+          // 失敗してもアプリの動きは止めない(関数内でログのみ)
+          await syncSubscriptionToFirestore(user.uid);
         } catch (error) {
           console.error('Error setting up subscription:', error);
         }
@@ -83,6 +102,29 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
 
     handleAuthChange();
   }, [isAuthenticated, user?.uid, isInitialized]);
+
+  // 復帰時(AppState が active になったとき)の有効期限・状態の保存(requirements.md
+  // 3-5)。登録は一度だけ行い、最新のログイン状態は ref 経由で読む
+  useEffect(() => {
+    const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      const uid = userUidRef.current;
+      if (
+        appStateRef.current.match(/inactive|background/) &&
+        nextAppState === 'active' &&
+        isReadyRef.current &&
+        uid
+      ) {
+        syncSubscriptionToFirestore(uid);
+      }
+      appStateRef.current = nextAppState;
+    };
+
+    const subscription = AppState.addEventListener('change', handleAppStateChange);
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   const refreshSubscriptionStatus = useCallback(async () => {
     if (!user?.uid) return;
@@ -114,6 +156,8 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
           setIsSubscribed(true);
           if (user?.uid) {
             setPlanType(await getActivePlanType(user.uid));
+            // 購入成功時の有効期限・状態の保存(requirements.md 3-5)
+            await syncSubscriptionToFirestore(user.uid);
           }
           return true;
         }
@@ -133,6 +177,8 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
         setIsSubscribed(true);
         if (user?.uid) {
           setPlanType(await getActivePlanType(user.uid));
+          // 復元成功時の有効期限・状態の保存(requirements.md 3-5)
+          await syncSubscriptionToFirestore(user.uid);
         }
         return true;
       }

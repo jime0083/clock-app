@@ -4,7 +4,9 @@ import Purchases, {
   PurchasesOffering,
 } from 'react-native-purchases';
 import { Platform } from 'react-native';
+import { Timestamp } from 'firebase/firestore';
 import { checkIsAdmin } from './authService';
+import { updateSubscriptionStatus } from './userService';
 
 // RevenueCat API Keys
 const REVENUECAT_API_KEY_IOS = 'appl_wdBdrDBwUZtVlOFZxKnuGKoJfNS';
@@ -199,5 +201,49 @@ export const getSubscriptionExpirationDate = async (): Promise<Date | null> => {
   } catch (error) {
     console.error('Error getting expiration date:', error);
     return null;
+  }
+};
+
+/**
+ * Save the current RevenueCat entitlement state (active/expired, expiration
+ * date, plan) into Firestore (users/{uid}.subscription). This is the single
+ * place that maps RevenueCat's CustomerInfo to the Firestore shape, so the
+ * four call sites (app launch, foreground resume, purchase success, restore
+ * success — requirements.md 3-5) never duplicate the mapping logic.
+ *
+ * The server (checkAlarms/checkSquatCompletion, Phase 32-3/32-4) relies on
+ * subscription.expiresAt to decide whether to notify/post, so this write
+ * matters, but it must never block the app's own UI flow (e.g. the purchase
+ * screen) if it fails — errors are logged only, never thrown.
+ *
+ * Admins are intentionally NOT special-cased here: adminUsers is a separate
+ * server-side bypass, so this always stores RevenueCat's raw entitlement
+ * state as-is (requirements.md 3-5 / progress.txt 32-1).
+ */
+export const syncSubscriptionToFirestore = async (uid: string): Promise<void> => {
+  try {
+    const customerInfo = await Purchases.getCustomerInfo();
+    const entitlement = customerInfo.entitlements.active[ENTITLEMENT_ID];
+
+    const isActive = entitlement !== undefined;
+    let plan: 'monthly' | 'yearly' | null = null;
+    let expiresAt: Timestamp | null = null;
+
+    if (entitlement) {
+      if (entitlement.productIdentifier.includes('yearly')) {
+        plan = 'yearly';
+      } else if (entitlement.productIdentifier.includes('monthly')) {
+        plan = 'monthly';
+      }
+      if (entitlement.expirationDate) {
+        expiresAt = Timestamp.fromDate(new Date(entitlement.expirationDate));
+      }
+    }
+
+    await updateSubscriptionStatus(uid, { isActive, plan, expiresAt });
+  } catch (error) {
+    // Never throw: a failed Firestore write must not block the caller
+    // (app launch, foreground resume, purchase/restore success).
+    console.error('Error syncing subscription to Firestore:', error);
   }
 };

@@ -42,6 +42,14 @@ jest.mock('../../services/authService', () => ({
   checkIsAdmin: (...args: unknown[]) => mockCheckIsAdmin(...args),
 }));
 
+// Mock userService (purchaseService's syncSubscriptionToFirestore, 32-1,
+// delegates the Firestore write here). Without this mock, requiring
+// userService would pull in './firebase', which throws outside a configured
+// env (no .env in test runs).
+jest.mock('../../services/userService', () => ({
+  updateSubscriptionStatus: jest.fn(),
+}));
+
 import {
   initializePurchases,
   setRevenueCatUserId,

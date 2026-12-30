@@ -4,7 +4,11 @@
  * Tests subscription status checking including admin bypass functionality.
  */
 
-import { checkSubscriptionStatus, logoutRevenueCat } from '../../services/purchaseService';
+import {
+  checkSubscriptionStatus,
+  logoutRevenueCat,
+  syncSubscriptionToFirestore,
+} from '../../services/purchaseService';
 
 // Mock RevenueCat
 jest.mock('react-native-purchases', () => ({
@@ -30,8 +34,23 @@ jest.mock('../../services/authService', () => ({
   checkIsAdmin: jest.fn(),
 }));
 
+// Mock userService (syncSubscriptionToFirestore delegates the Firestore
+// write to updateSubscriptionStatus — see 32-1)
+jest.mock('../../services/userService', () => ({
+  updateSubscriptionStatus: jest.fn(),
+}));
+
+// Mock firebase/firestore's Timestamp (used by syncSubscriptionToFirestore to
+// convert RevenueCat's ISO expirationDate string into a Firestore Timestamp)
+jest.mock('firebase/firestore', () => ({
+  Timestamp: {
+    fromDate: jest.fn((date: Date) => ({ __mockTimestamp: date.toISOString() })),
+  },
+}));
+
 import Purchases, { CustomerInfo } from 'react-native-purchases';
 import { checkIsAdmin } from '../../services/authService';
+import { updateSubscriptionStatus } from '../../services/userService';
 
 const mockedCheckIsAdmin = checkIsAdmin as jest.MockedFunction<typeof checkIsAdmin>;
 const mockedGetCustomerInfo = Purchases.getCustomerInfo as jest.MockedFunction<
@@ -41,6 +60,9 @@ const mockedIsAnonymous = Purchases.isAnonymous as jest.MockedFunction<
   typeof Purchases.isAnonymous
 >;
 const mockedLogOut = Purchases.logOut as jest.MockedFunction<typeof Purchases.logOut>;
+const mockedUpdateSubscriptionStatus = updateSubscriptionStatus as jest.MockedFunction<
+  typeof updateSubscriptionStatus
+>;
 
 describe('purchaseService', () => {
   beforeEach(() => {
@@ -215,6 +237,81 @@ describe('purchaseService', () => {
       await logoutRevenueCat();
 
       expect(mockedLogOut).toHaveBeenCalled();
+    });
+  });
+
+  // 32-1: 起動時・復帰時・購入時・復元時の4箇所が呼ぶ共通の保存処理
+  describe('syncSubscriptionToFirestore', () => {
+    it('saves isActive=true, plan, and expiresAt for a subscribed (monthly) user', async () => {
+      mockedGetCustomerInfo.mockResolvedValue({
+        entitlements: {
+          active: {
+            'Okiroya Pro': {
+              productIdentifier: 'com.okiroya.app.monthly',
+              expirationDate: '2026-02-01T00:00:00Z',
+            },
+          },
+        },
+      } as unknown as CustomerInfo);
+
+      await syncSubscriptionToFirestore('user-uid');
+
+      expect(mockedUpdateSubscriptionStatus).toHaveBeenCalledWith('user-uid', {
+        isActive: true,
+        plan: 'monthly',
+        expiresAt: { __mockTimestamp: '2026-02-01T00:00:00.000Z' },
+      });
+    });
+
+    it('saves isActive=true and plan=yearly for a yearly subscriber', async () => {
+      mockedGetCustomerInfo.mockResolvedValue({
+        entitlements: {
+          active: {
+            'Okiroya Pro': {
+              productIdentifier: 'com.okiroya.app.yearly',
+              expirationDate: '2027-01-01T00:00:00Z',
+            },
+          },
+        },
+      } as unknown as CustomerInfo);
+
+      await syncSubscriptionToFirestore('user-uid');
+
+      expect(mockedUpdateSubscriptionStatus).toHaveBeenCalledWith(
+        'user-uid',
+        expect.objectContaining({ isActive: true, plan: 'yearly' })
+      );
+    });
+
+    // 完了条件(2): 未購入の場合は isActive=false・expiresAt=null
+    it('saves isActive=false, plan=null, expiresAt=null when there is no active entitlement (not purchased)', async () => {
+      mockedGetCustomerInfo.mockResolvedValue({
+        entitlements: { active: {} },
+      } as unknown as CustomerInfo);
+
+      await syncSubscriptionToFirestore('user-uid');
+
+      expect(mockedUpdateSubscriptionStatus).toHaveBeenCalledWith('user-uid', {
+        isActive: false,
+        plan: null,
+        expiresAt: null,
+      });
+    });
+
+    it('does not throw and does not write to Firestore when RevenueCat throws', async () => {
+      mockedGetCustomerInfo.mockRejectedValue(new Error('Network error'));
+
+      await expect(syncSubscriptionToFirestore('user-uid')).resolves.toBeUndefined();
+      expect(mockedUpdateSubscriptionStatus).not.toHaveBeenCalled();
+    });
+
+    it('does not throw when the Firestore write itself fails', async () => {
+      mockedGetCustomerInfo.mockResolvedValue({
+        entitlements: { active: {} },
+      } as unknown as CustomerInfo);
+      mockedUpdateSubscriptionStatus.mockRejectedValue(new Error('Firestore write failed'));
+
+      await expect(syncSubscriptionToFirestore('user-uid')).resolves.toBeUndefined();
     });
   });
 });

@@ -37,11 +37,12 @@
 Phase 32: 課金切れ(Problem 57)
 =====================================
 
-[ ] 32-1 有効期限を Firestore に保存  【重】
+[x] 32-1 有効期限を Firestore に保存  【重】
     内容: 起動時・復帰時・購入時・復元時に、RevenueCat の entitlement(Okiroya Pro)の状態・有効期限・プランを users.subscription
           (isActive・expiresAt・plan)に保存する。firestore.rules が本人の subscription の書き込みを許すか確認し、必要なら直す
     完了条件: (1) 4つのタイミングで保存されるテスト (2) 期限が無い(未購入)場合に isActive=false・expiresAt=null
               (3) ルールを変えた場合はエミュレータのルールテストが通る (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): レビューPASS(purchaseService.syncSubscriptionToFirestore を起動/ログイン・復帰・購入・復元で呼ぶ。有効な entitlement が無ければ isActive=false・expiresAt=null・plan=null。保存失敗で動きは止めない。firestore.rules は変更不要(本人の書き込みは許可済み)。通知から開いたときも復帰で保存されるのでサーバーの3日の猶予の前提が成り立つ。tsc OK・lint 61件・Jest 31スイート462件)
 
 [ ] 32-2 課金切れのときは課金画面のみ  【普通】
     内容: App.tsx の画面の判定に、初回設定済み かつ 課金が有効でない かつ 管理者でない 場合の課金画面を足す(初回⑤の SubscriptionStep を再利用。見た目は変えない)。
