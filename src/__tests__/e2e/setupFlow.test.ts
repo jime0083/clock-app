@@ -1,11 +1,12 @@
 /**
  * E2E Test: Initial Setup Flow
  *
- * Tests the current (post Phase 21/23/24) setup journey:
+ * Tests the current (post Phase 31) setup journey (requirements.md 4-2 order):
  * 1. Alarm time + days
- * 2. X connection (status now comes from Firestore, not a local token store)
- * 3. Squat calibration (not exercised here - covered by accelerometerService tests)
- * 4. Subscription (not exercised here - covered by purchaseService tests)
+ * 2. Squat calibration (not exercised here - covered by accelerometerService tests)
+ * 3. Subscription (not exercised here - covered by purchaseService tests)
+ * 4. X connection (status now comes from Firestore, not a local token store).
+ *    No skip/back (Phase 31-1, Problem 57).
  * 5. Completion: setupCompleted + timezone saved (Problem 26)
  */
 
@@ -32,6 +33,7 @@ jest.mock('../../hooks/useXAuth', () => ({
     isConnecting: false,
     isDisconnecting: false,
     error: null,
+    connection: null,
     connectX: mockConnectX,
     disconnectX: mockDisconnectX,
   })),
@@ -49,7 +51,13 @@ import { updateUserSettings, getUserDocument } from '../../services/userService'
 
 const mockUseXAuth = useXAuth as jest.MockedFunction<typeof useXAuth>;
 
-type SetupStep = 'alarm_time' | 'alarm_days' | 'x_connect' | 'calibration' | 'subscription';
+type SetupStep =
+  | 'alarm_time'
+  | 'alarm_days'
+  | 'calibration'
+  | 'subscription'
+  | 'x_connect'
+  | 'auto_post_consent';
 
 describe('E2E: Initial Setup Flow', () => {
   const userId = 'test-user-123';
@@ -63,6 +71,7 @@ describe('E2E: Initial Setup Flow', () => {
       isConnecting: false,
       isDisconnecting: false,
       error: null,
+      connection: null,
       connectX: mockConnectX,
       disconnectX: mockDisconnectX,
     });
@@ -74,13 +83,14 @@ describe('E2E: Initial Setup Flow', () => {
       expect(initialStep).toBe('alarm_time');
     });
 
-    it('should advance through all 5 steps in order', () => {
+    it('should advance through all 6 steps in the requirements.md 4-2 order (①②④⑤⑥⑧)', () => {
       const steps: SetupStep[] = [
         'alarm_time',
         'alarm_days',
-        'x_connect',
         'calibration',
         'subscription',
+        'x_connect',
+        'auto_post_consent',
       ];
       let currentStep: SetupStep = 'alarm_time';
 
@@ -91,7 +101,22 @@ describe('E2E: Initial Setup Flow', () => {
         currentStep = nextStep;
       });
 
-      expect(currentStep).toBe('subscription');
+      expect(currentStep).toBe('auto_post_consent');
+    });
+
+    it('admins/already-subscribed users should skip ⑤ subscription straight to ⑥ x_connect', () => {
+      // Mirrors the SetupScreen effect: once the subscription step is reached,
+      // an already-subscribed/admin user is moved on to x_connect without
+      // ever seeing the purchase buttons.
+      const isSubscribed = true;
+      const isSubscriptionLoading = false;
+      let currentStep: SetupStep = 'subscription';
+
+      if (currentStep === 'subscription' && !isSubscriptionLoading && isSubscribed) {
+        currentStep = 'x_connect';
+      }
+
+      expect(currentStep).toBe('x_connect');
     });
   });
 
@@ -160,6 +185,7 @@ describe('E2E: Initial Setup Flow', () => {
         isConnecting: true,
         isDisconnecting: false,
         error: null,
+        connection: null,
         connectX: mockConnectX,
         disconnectX: mockDisconnectX,
       });

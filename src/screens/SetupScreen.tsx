@@ -23,12 +23,16 @@ interface SetupScreenProps {
   onComplete: () => void;
 }
 
+// Setup order (requirements.md 4-2): ① alarm_time -> ② alarm_days -> ④ calibration
+// -> ⑤ subscription -> ⑥ x_connect -> ⑧ auto_post_consent -> home.
+// ③ (alarm permission) and ⑦ (account confirmation) are inserted by later tasks
+// (33-6 / 31-3) between calibration/subscription and x_connect/auto_post_consent.
 type SetupStep =
   | 'alarm_time'
   | 'alarm_days'
-  | 'x_connect'
   | 'calibration'
   | 'subscription'
+  | 'x_connect'
   | 'auto_post_consent';
 type CalibrationPhase = 'ready' | 'measuring' | 'complete';
 
@@ -130,7 +134,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
         customAlarmSound: null,
       });
 
-      setCurrentStep('x_connect');
+      setCurrentStep('calibration');
     } catch (error) {
       console.error('Error saving alarm settings:', error);
     }
@@ -141,7 +145,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
     if (success) {
       setIsXConnected(true);
       setTimeout(() => {
-        setCurrentStep('calibration');
+        setCurrentStep('auto_post_consent');
       }, 500);
     }
   };
@@ -252,7 +256,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
         const success = await purchase(fallbackPkg);
         if (success) {
           Alert.alert(t('paywall.successTitle'), t('paywall.successMessage'), [
-            { text: t('common.ok'), onPress: goToAutoPostConsent },
+            { text: t('common.ok'), onPress: goToXConnect },
           ]);
         } else {
           Alert.alert(t('paywall.errorTitle'), t('paywall.errorMessage'));
@@ -263,7 +267,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
       const success = await purchase(pkg);
       if (success) {
         Alert.alert(t('paywall.successTitle'), t('paywall.successMessage'), [
-          { text: t('common.ok'), onPress: goToAutoPostConsent },
+          { text: t('common.ok'), onPress: goToXConnect },
         ]);
       } else {
         Alert.alert(t('paywall.errorTitle'), t('paywall.errorMessage'));
@@ -276,9 +280,10 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
     }
   };
 
-  // After the subscription step, show the auto-post consent step (opt-in) before
-  // finishing setup. Consent governs the oversleep auto-post (Problem 55).
-  const goToAutoPostConsent = () => setCurrentStep('auto_post_consent');
+  // After the subscription step, move on to X connection (Phase 31: requirements.md
+  // 4-2 order is alarm_time -> alarm_days -> calibration -> subscription -> x_connect
+  // -> auto_post_consent -> home).
+  const goToXConnect = () => setCurrentStep('x_connect');
 
   const handleAutoPostConsent = async (agreed: boolean) => {
     if (user?.uid) {
@@ -307,7 +312,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
   };
 
   // Admins (adminUsers collection) and already-subscribed users skip the
-  // purchase step automatically (Problem 23), then reach the consent step
+  // purchase step automatically (Problem 23), then move on to X connection
   useEffect(() => {
     if (
       currentStep === 'subscription' &&
@@ -316,7 +321,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
       !hasAutoCompletedRef.current
     ) {
       hasAutoCompletedRef.current = true;
-      goToAutoPostConsent();
+      goToXConnect();
     }
   }, [currentStep, isSubscribed, isSubscriptionLoading]);
 
@@ -328,7 +333,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
       const success = await restore();
       if (success) {
         Alert.alert(t('paywall.restoreSuccessTitle'), t('paywall.restoreSuccessMessage'), [
-          { text: t('common.ok'), onPress: goToAutoPostConsent },
+          { text: t('common.ok'), onPress: goToXConnect },
         ]);
       } else {
         Alert.alert(t('paywall.restoreFailTitle'), t('paywall.restoreFailMessage'));
@@ -370,15 +375,6 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
             onConfirm={handleDaysConfirm}
           />
         );
-      case 'x_connect':
-        return (
-          <XConnectStep
-            isXConnected={isXConnected}
-            isConnecting={isConnecting}
-            onConnect={handleConnectX}
-            onNext={() => setCurrentStep('calibration')}
-          />
-        );
       case 'calibration':
         return (
           <CalibrationStep
@@ -398,6 +394,15 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
             onRestore={handleRestore}
             onOpenTerms={openTermsOfService}
             onOpenPrivacy={openPrivacyPolicy}
+          />
+        );
+      case 'x_connect':
+        return (
+          <XConnectStep
+            isXConnected={isXConnected}
+            isConnecting={isConnecting}
+            onConnect={handleConnectX}
+            onNext={() => setCurrentStep('auto_post_consent')}
           />
         );
       case 'auto_post_consent':
