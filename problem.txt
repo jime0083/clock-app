@@ -2074,3 +2074,39 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 - iOS 26.1 以降は AlarmPresentation.Alert の stopButton が廃止され、停止ボタンはシステムが必ず出す（SDK の swiftinterface で確認）【確認済み】
 - ビルド時の注意: pod install 後に Debug でビルドすると React Native の prebuilt が Release 版のまま残り、リンクエラー（facebook::react::Sealable の未定義シンボル）になることがある。ios/Pods/React-Core-prebuilt/.last_build_configuration が無いと切り替えが行われないため、"Release" と書いてからビルドすると Debug 版に入れ替わる（ios/ は prebuild で生成・Git管理外）
 
+
+---
+
+## Problem 57: App Store審査 Guideline 1.1.1 再却下 - 寝坊の自動SNS投稿が「社会的圧力の仕組み」として中傷的と判断 (2026-12-30)
+
+### 症状
+- 2026-12-30 確認。Guideline 1.1.1 - Safety - Objectionable Content で再却下（Problem 55 と同じ指摘文）
+- Apple: "the app automatically and without an opt-out posts a user's task failures to their social media followers, marketed as a social pressure mechanism."
+- Extended Review 警告付き（同種の再提出の繰り返しは審査長期化・Developer Program除名リスク）
+
+### 原因（調査結果）
+- Problem 55 の対応（オプトイン同意画面・設定のON/OFF・投稿文の中立化・サーバーの autoPostConsent 判定）はコードに入っている
+- 同種機能（未達成日のX自動投稿）を持つ合格タイマー（/Users/jime0083/gokaku）は審査通過済み。比較すると差は「見せ方」:
+  1. 英語アプリ名「Wake or Shame」、App-Store-Content.txt の「Xでバレるプレッシャー」「SNSペナルティ機能」「The pressure of your followers watching」
+  2. 審査メモが "auto penalty post to X"（manual-work.txt Work 8）
+  3. ホームの審査用ボタン「デモ: 寝坊ペナルティ投稿をテスト」（HomeScreen.tsx）を審査官が目にする
+  4. オプトアウトのスイッチが「SNS連携設定」の奥・X連携中のみ表示で見つけにくい（"without an opt-out" と判断された可能性）
+  5. 投稿の許可を聞くのが課金後（合格タイマーはX連携の直後）
+
+### 影響範囲
+- アプリ内文言（ja.json / en.json）、HomeScreen のデモボタン・デモモード、SetupScreen の流れ、SNSConnectionModal / MenuDrawer
+- App Store Connect の掲載情報（英語名・説明文・スクリーンショット・キーワード）、審査メモ、Resolution Center への返信
+- 新バイナリが必要
+
+### 対応方針（2026-12-30 ユーザー決定）
+- 自動投稿は維持（方針③）。合格タイマーと同じ形にそろえる
+- コンセプト表現: 「スクワットで確実に起きる。寝坊していないかをフォロワーがチェック」
+- 審査用デモ: 合格タイマーと同じ形（審査用Xアカウントを渡す／アプリ内の「今すぐ投稿」ボタンは置かない）
+- 対応OS: iOS 17.0以上。iOS 26以上は AlarmKit、iOS 17〜25 は Notifee 通知で鳴らす（Problem 56 と合わせて対応）
+- /youken-rule で要件定義からやり直し、progress.txt / manual-work.txt の過不足も整理する
+
+### 要件定義のやり直しで見つかった追加の問題(2026-12-30)
+- 課金切れの扱いが無い: 課金が切れてもホーム・サーバーの再通知・X投稿が止まらない → requirements.md 3-5 / progress Phase 32
+- 寝坊日数がアプリを開いた場合しか数えられない: stats.totalFailures / monthlyFailures はスクワット画面のタイマー切れ(historyService)でのみ加算され、アプリを開かずに寝過ごした日が数えられない → requirements.md 3-3(サーバーで数える)/ progress 30-6・30-7
+- 投稿文が「こんばんは」で始まるが、投稿されるのは朝 → requirements.md 3-4 の新しい文面 / progress 30-8
+- 計画: progress.txt Phase 29〜33・27・28、manual-work.txt Work 9〜14(2026-12-30 整理)

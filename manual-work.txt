@@ -1,890 +1,103 @@
-# Manual Work - 手動作業タスク
-
----
-
-## Work 1.7: 管理者ユーザー登録（Work 1の残タスク）[完了]
-- [x] 開発者・管理者のUIDを登録（adminUsers登録済み・課金なしセットアップ通過を実機確認 2026-07-06）
-
----
-
-## Work 2: アラーム不具合調査（Problem 1, 2, 3対応）
-※ 2026-04-09 実機テストで発見された問題への対応
-
-### Work 2.4: Critical Alert エンタイトルメント取得
-- [x] Time Sensitiveで対応することに決定（Apple承認不要）
-- [x] Critical Alertは使用しない
-
-### Work 2.5: Firebase Functions デプロイエラー確認 [完了]
-**原因**: Cloud Build関連APIの有効化が必要
-
-**手順**:
-- [x] Compute Engine API 有効化
-- [x] Cloud Build API 自動有効化（デプロイ時に有効化された）
-- [x] `firebase deploy --only functions` 実行成功（2026-04-10）
-
-### Work 2.6: FCM認証エラー解決 [完了]
-**IAMロール追加完了**:
-- [x] Cloud Messaging API 有効化確認
-- [x] サービスアカウントに「Firebase Cloud Messaging API 管理者」ロール追加
-- [x] サービスアカウントに「サービスアカウント トークン作成者」ロール追加
-- [x] Firebase Functions 再デプロイ完了（2026-04-10）
-
-### Work 2.7: 実機テスト [保留]
-※ Critical Alert対応後に実施
-
-※ 本Workは後続の Work 2.16/2.17（2026-04-16〜18）および Phase 27.4/Work 6.3 の実機テストで実施済み。棚卸し完了扱い 2026-08-25。サイレントモードのみCritical Alert承認待ちのため残置
-- [x] 実機ビルド（EAS Build または Xcodeから直接）
-- [x] アプリ起動・アラーム設定
-- [x] 通常モードでのアラーム動作テスト
-- [ ] サイレントモードでのアラーム動作テスト（Critical Alert承認後）※ Critical Alert未承認のため保留
-- [x] ロック画面状態でのアラーム動作テスト（Work 6.7 手順2で合格 2026-07-14）
-- [x] アプリ終了状態でのアラーム動作テスト（Work 2.17.0で合格 2026-04-18）
-
----
-
-## Work 2.8: サービスアカウントにFirestore権限を付与 [完了]
-※ Problem 5対応: Firebase FunctionsがFirestoreにアクセスできない問題
-
-**完了** (2026-04-10 21:33):
-- [x] Cloud Datastore User ロール追加
-- [x] Firebase Admin SDK 管理者サービス エージェント ロール追加
-- [x] 権限反映確認（ログでエラー解消を確認）
-
----
-
-## Work 2.9: checkAlarmsクエリ問題の調査（Problem 6対応）[最優先]
-※ 2026-04-12 checkAlarmsがユーザーを見つけられない問題への対応
-
-### Work 2.9.1: Firestoreインデックスの確認
-**確認URL**: https://console.firebase.google.com/project/okiroya-9af3f/firestore/indexes
-
-**手順** ※ Problem 6は Work 2.14（開発用APNsキー追加）で根本解決済み。本診断タスクは不要になったため完了扱い 2026-08-25
-- [x] Firebase Console > Firestore > インデックスを確認（インデックス起因ではなかった）
-- [x] `settings.alarmTime`に対するインデックスがあるか確認（不要と判明）
-- [x] 必要であれば単一フィールドインデックスを作成（不要）
-
-### Work 2.9.2: Firestoreのデータ構造を確認
-**確認URL**: https://console.firebase.google.com/project/okiroya-9af3f/firestore/data/~2Fusers
-
-**手順** ※ Problem 6解決（Work 2.14）に伴い不要。完了扱い 2026-08-25
-- [x] `users`コレクションで自分のドキュメントを開く
-- [x] `settings`フィールドがマップ（オブジェクト）として表示されているか確認
-- [x] `settings.alarmTime`の値が正しいフォーマット（`"HH:mm"`）か確認
-
-### Work 2.9.3: FCMトークンの更新
-**手順** ※ Problem 6解決（Work 2.14）に伴い不要。完了扱い 2026-08-25
-- [x] iPhoneからオキロヤアプリを削除
-- [x] Xcodeから再インストール
-- [x] アプリを起動してログイン
-- [x] Firebase Console > Firestore で `fcmToken` が更新されたことを確認
-
-### Work 2.9.4: 追加のサービスアカウント権限（方法2）
-**確認URL**: https://console.cloud.google.com/iam-admin/iam?project=okiroya-9af3f
-
-**手順** ※ Work 2.8/2.9.4 でCloud Datastore Userロールは付与済み。完了扱い 2026-08-25
-- [x] `385341847803-compute@developer.gserviceaccount.com`を編集
-- [x] 「Cloud Datastore User」ロールを追加
-- [x] 保存して数分待つ
-
-### Work 2.9.5: アラーム時間変更によるテスト（方法1）
-**手順**:
-- [x] Firebase Console > Firestore > users > 自分のドキュメント
-- [x] `settings.alarmTime`を現在時刻の2分後に変更（例: `"13:15"`）
-- [x] Firebase Functions のログを確認
-- [x] 通知が届くか確認 → **成功！（Work 2.14で開発用APNsキー追加後に解決）**
-
----
-
-## Work 2.10: FCM認証権限の追加 [完了]
-※ Problem 7対応: FCM通知送信時の認証エラー
-
-**確認URL**: https://console.cloud.google.com/iam-admin/iam?project=okiroya-9af3f
-
-**手順**:
-- [x] `okiroya-9af3f@appspot.gserviceaccount.com`を編集
-- [x] 「Firebase Cloud Messaging API 管理者」ロールを追加
-- [x] 「サービスアカウント トークン作成者」ロールを追加
-- [x] 保存して数分待つ
-- [x] testAlarm APIで通知送信をテスト → 成功（Work 2.14完了後）
-
-**テストコマンド**:
-```bash
-curl -X POST https://testalarm-va3sumff3q-an.a.run.app \
-  -H "Content-Type: application/json" \
-  -d '{"userId": "W1lrHjZADQeXkp3XPfy8ujRLo2l2"}'
-```
-
-成功時: `Alarm notification sent successfully`
-失敗時: `Failed to send alarm notification`
-
----
-
-## Work 2.11: Firebase Cloud Messaging API の有効化確認 [最優先・致命的]
-※ Problem 8対応: IAM権限設定後もFCM認証エラーが継続
-
-**重要**: これはIAMロールではなく、**API自体の有効化**です（別の設定）
-
-**確認URL**: https://console.cloud.google.com/apis/library/fcm.googleapis.com?project=okiroya-9af3f
-
-**現状**:
-- サービスアカウントにFCM権限（IAMロール）は追加済み ✓
-- しかしtestAlarm APIで認証エラーが発生
-- Firebase Cloud Messaging **API自体**が無効の可能性
-
-**手順**:
-- [x] 上記URLにアクセス（APIs & Services > ライブラリ）
-- [x] 「Firebase Cloud Messaging API」のページで「有効」と表示されているか確認 → **有効済み**
-- [x] APIは既に有効 ✓
-
-**結果**: APIは有効だが、まだFCM認証エラーが発生 → Work 2.12へ
-
----
-
-## Work 2.12: IAM Service Account Credentials API の有効化 [最優先]
-※ Problem 8対応: サービスアカウントがアクセストークンを生成するために必要
-
-**確認URL**: https://console.cloud.google.com/apis/library/iamcredentials.googleapis.com?project=okiroya-9af3f
-
-**現状**:
-- IAMロールは全て追加済み ✓
-- Firebase Cloud Messaging APIは有効 ✓
-- しかしサービスアカウントがアクセストークンを生成できない
-- IAM Service Account Credentials APIが無効の可能性
-
-**手順**:
-- [x] 上記URLにアクセス
-- [x] 「IAM Service Account Credentials API」が有効か確認 → **有効済み**
-- [x] APIは既に有効 ✓
-
-**結果**: APIは有効だが、まだFCM認証エラーが発生
-
-**テストコマンド**:
-```bash
-curl -X POST https://testalarm-va3sumff3q-an.a.run.app \
-  -H "Content-Type: application/json" \
-  -d '{"userId": "W1lrHjZADQeXkp3XPfy8ujRLo2l2"}'
-```
-
-**テストコマンド**:
-```bash
-curl -X POST https://testalarm-va3sumff3q-an.a.run.app \
-  -H "Content-Type: application/json" \
-  -d '{"userId": "W1lrHjZADQeXkp3XPfy8ujRLo2l2"}'
-```
-
-成功時: `Alarm notification sent successfully`
-失敗時: `Failed to send alarm notification`
-
----
-
-## Work 2.13: APNs認証キーの確認・設定 [完了]
-※ Problem 8対応: iOSデバイスへのプッシュ通知に必要
-→ 本番用APNs認証キーは設定済みだった
-
----
-
-## Work 2.14: 開発用APNs認証キーの追加 [完了 2026-04-13]
-※ Problem 8の根本原因: 開発用APNs認証キーが未設定だった
-
-**背景**:
-- Xcodeからビルドしたアプリは開発環境（APNs Sandbox）で動作
-- 本番用APNs認証キーのみ設定されており、開発用が未設定だった
-- そのため、FCMがAPNsにメッセージを送信できなかった
-
-**解決手順**:
-- [x] Firebase Console > Cloud Messaging > Apple アプリの構成
-- [x] 開発用APNs認証キーの「アップロード」をクリック
-- [x] 本番用と同じ.p8ファイル（AuthKey_YY7USJ7P4T.p8）をアップロード
-- [x] Key ID: YY7USJ7P4T, Team ID: GK79P6R4DF を入力
-- [x] testAlarm APIで通知送信をテスト → 成功！
-
-**結果**: FCM通知が正常に動作するようになった
-
----
-
-## Work 2.13 (元): APNs認証キーの確認・設定 [参考]
-
-**背景**:
-- FCMトークンがiOSデバイスのものである場合、APNs認証キーが必要
-- これがないとFirebase Admin SDKがiOSデバイスに通知を送信できない
-
-**確認URL**: https://console.firebase.google.com/project/okiroya-9af3f/settings/cloudmessaging
-
-**手順** ※ Work 2.13/2.14 で本番用・開発用ともAPNs認証キー設定済み（2026-04-13）。本項は参考情報のため完了扱い 2026-08-25
-- [x] 上記URLにアクセス
-- [x] 「Apple アプリの構成」セクションを確認
-- [x] 「APNs認証キー」が設定されているか確認（設定済み）
-- [x] 設定されていない場合は以下の手順で追加（対応済み）
-
-**APNs認証キーの取得方法（未設定の場合）**:
-1. Apple Developer Portal (https://developer.apple.com/account/resources/authkeys/list) にアクセス
-2. 「Keys」から「+」ボタンをクリック
-3. Key Name を入力（例: "Okiroya FCM Key"）
-4. 「Apple Push Notifications service (APNs)」にチェック
-5. 「Continue」→「Register」をクリック
-6. .p8ファイルをダウンロード（**一度しかダウンロードできない**）
-7. Key ID をメモ
-
-**Firebase Consoleへの登録**:
-1. Firebase Console > プロジェクト設定 > Cloud Messaging
-2. 「Apple アプリの構成」で「APNs認証キー」の「アップロード」をクリック
-3. .p8ファイルをアップロード
-4. Key ID を入力
-5. Team ID を入力（Apple Developer PortalのMembership詳細で確認）
-
-**テストコマンド**:
-```bash
-curl -X POST https://testalarm-va3sumff3q-an.a.run.app \
-  -H "Content-Type: application/json" \
-  -d '{"userId": "W1lrHjZADQeXkp3XPfy8ujRLo2l2"}'
-```
-
----
-
-## Work 2.15: バックグラウンドアラーム不具合の調査 [完了] (Problem 9対応)
-※ 2026-04-13 スケジュールアラームがバックグラウンドで鳴らない問題への対応
-※ 2026-04-15 調査完了・根本原因特定
-
-### Work 2.15.1: Firebase Functions ログの確認 [完了]
-- [x] ログを確認 → 「Successfully sent alarm」が出力されており、FCM送信は正常
-
-### Work 2.15.2: iOS通知設定の確認 [完了]
-- [x] 全ての通知設定がオンになっていることを確認
-
-### Work 2.15.3: 集中モード（Focus）の確認 [完了]
-- [x] 集中モードはオフであることを確認
-
-### Work 2.15.4: testAlarm vs checkAlarms の比較テスト [完了]
-- [x] 両方ともバックグラウンドで通知は届くが音が鳴らないことを確認
-- [x] サイレントスイッチ: オフ、音量: 0ではない ことを確認
-
-### 調査結果
-**根本原因**: `setBackgroundMessageHandler`が登録されている場合、iOSでFCM通知の音声が再生されない
-**解決策**: バックグラウンドハンドラー内でNotifeeの`displayNotification()`を使用して明示的に音声付き通知を表示する
-**参考**:
-- https://github.com/invertase/react-native-firebase/discussions/4633
-- https://github.com/invertase/react-native-firebase/issues/2634
-
----
-
-## Work 2.16: バックグラウンド通知音修正後のテスト (Problem 9対応) [完了 2026-04-16]
-※ Phase 17.12.5.2の実装完了後に実施
-
-### Work 2.16.1: アプリの再ビルド [完了]
-- [x] Xcodeでアプリをビルド
-- [x] 実機にインストール
-
-### Work 2.16.2: バックグラウンド通知音テスト [完了]
-- [x] アプリを起動してログイン
-- [x] アラームを設定
-- [x] アプリをバックグラウンドに移動
-- [x] アラーム時刻に通知が表示されアラーム音が鳴ることを確認
-- [x] ロック画面でも同様に動作することを確認
-- [x] アラーム音を30秒に拡張
-
----
-
-## Work 2.17: 新機能実装後のテスト (Phase 17.12.5.3〜5対応) [完了 2026-04-18]
-※ 新機能実装完了後に実施
-
-### Work 2.17.0: アプリ終了状態でのアラームテスト [完了 2026-04-18]
-**手順**:
-- [x] アプリを起動してアラームを設定（現在時刻の2分後）
-- [x] アプリを完全に終了（タスクキル）
-- [x] アラーム時間になったら以下を確認:
-  - [x] 通知が表示されるか
-  - [x] アラーム音（alarm.caf）が鳴るか
-- [x] 通知をタップしてアプリが起動することを確認
-
-### Work 2.17.1: アラーム5分以内→スクワット画面強制表示テスト [完了 2026-04-18]
-**手順**:
-- [x] アラームを設定してバックグラウンドで通知を受信
-
-**テストパターン（全て5分以内にスクワット画面が表示されること）**:
-- [x] パターンA: 通知をタップしてアプリを開く → スクワット画面表示
-- [x] パターンB: 通知を無視してアプリアイコンをタップ → スクワット画面表示
-- [x] パターンC: バックグラウンドからアプリに戻る → スクワット画面表示
-
-**5分経過後のテスト**:
-- [x] アラームから5分以上経過後にアプリを開く → ホーム画面が表示されることを確認
-
-### Work 2.17.2: ループアラームテスト [完了 2026-04-18]
-**手順**:
-- [x] 通知タップでアプリを開く
-- [x] アラーム音がループ再生されることを確認
-- [x] スクワットを10回完了
-- [x] アラーム音が停止することを確認
-
-### Work 2.17.3: X自動投稿テスト [完了 2026-07-06（Work 6.6で実施）]
-**手順** ※ Work 6.6 / Phase 26.7 でX自動投稿を実機確認済み（日本語・英語とも成功）。完了扱い 2026-08-25
-- [x] Xアカウントを連携
-- [x] アラームを設定
-- [x] 通知を受信後、意図的にスクワットを**しない**
-- [x] 5分後にXに自動投稿されることを確認
-
----
-
-## Work 2.18: Firebase Functions 環境変数設定（Phase 17.12.5.6）
-※ X自動投稿機能のために必要
-
-### Work 2.18.1: X_CLIENT_ID 環境変数の設定
-**手順**:
-1. Firebase Console > Functions > 環境変数を設定
-   または
-   ```bash
-   cd functions
-   firebase functions:config:set x.client_id="YOUR_X_CLIENT_ID"
-   ```
-
-   または firebase functions:secrets を使用:
-   ```bash
-   firebase functions:secrets:set X_CLIENT_ID
-   ```
-
-2. X_CLIENT_ID の値は app.config.ts の `process.env.X_CLIENT_ID` と同じ値を使用
-
-### Work 2.18.2: Firebase Functions デプロイ
-**手順**:
-```bash
-cd functions
-firebase deploy --only functions
-```
-
-### Work 2.18.3: testPenalty API で動作確認
-**テストコマンド**:
-```bash
-curl -X POST https://testpenalty-va3sumff3q-an.a.run.app \
-  -H "Content-Type: application/json" \
-  -d '{"userId": "YOUR_USER_ID"}'
-```
-
-成功時: `Penalty tweet posted successfully`
-失敗時: `Failed to post penalty tweet (X may not be connected)`
-
----
-
-## Work 3: Critical Alert エンタイトルメント取得 [却下 2026-04-22]
-※ Problem 4, Problem 14対応
-
-### Work 3.1: Apple への申請 [完了・却下]
-**申請URL**: https://developer.apple.com/contact/request/notifications-critical-alerts-entitlement/
-
-**申請時に必要な情報**:
-- App Name: オキロヤ (Wake or Shame)
-- Bundle ID: com.okiroya.app
-- App Store URL: (未公開の場合は空欄または「審査前」)
-- Description: アラームアプリ。ユーザーが設定した時間にアラームを鳴らし、スクワットを完了するまで止まらない。サイレントモードでも確実にユーザーを起こす必要があるため、Critical Alertが必要。
-
-**申請結果**:
-- [x] Apple Developer Programにログイン
-- [x] 上記URLにアクセス
-- [x] フォームに必要事項を入力
-- [x] 申請を送信（2026-04-10 完了、Request ID: MDS6U7Y83W）
-- [x] **却下（2026-04-22）**: 「this API is not designed for the use you've identified」
-
-**却下理由**:
-- Critical Alertは医療/健康、ホーム/セキュリティ、公共安全の3カテゴリに限定
-- アラームアプリとしての申請は承認されない
-
-### Work 3.2〜3.3: [中止]
-- [x] ~~Appleからの承認メールを待つ~~（Work 3却下により中止）
-- [x] ~~Provisioning Profile更新~~（Work 3却下により中止）
-
-→ Work 4 (HealthKit連携後の再申請) へ移行
-
----
-
-## Work 4: HealthKit連携とCritical Alert再申請 [新規]
-※ Phase 17.12.6.2対応: 健康/フィットネスアプリとして再申請
-
-### Work 4.0: XcodeでHealthKitケイパビリティを手動追加 [完了 2026-04-22]
-※ 2026-04-22 実機テストで発見: HealthKit権限ダイアログが表示されない問題
-
-**背景**:
-- Expo prebuildはentitlementsファイルとInfo.plistを生成するが、Xcodeの"Signing & Capabilities"への自動追加が保証されない
-- HealthKitを使用するには、Xcodeで明示的にケイパビリティを追加する必要がある
-- **追加対応**: `react-native-health`がNew Architecture非対応のため、`@kingstinct/react-native-healthkit`に置き換え
-
-**手順**:
-1. [x] Xcodeで `ios/app.xcworkspace` を開く
-2. [x] Project Navigatorで「app」ターゲットを選択
-3. [x] 「Signing & Capabilities」タブを開く
-4. [x] 左上の「+」ボタンをクリック
-5. [x] 「HealthKit」を検索して追加
-6. [x] **重要**: 「Clinical Health Records」にはチェックを入れない
-7. [x] Xcodeプロジェクトを保存（Cmd+S）
-8. [x] 実機でビルド・実行
-
-**完了条件**:
-- [x] HealthKit権限ダイアログが表示される ✓
-- [x] スクワット完了後にヘルスケアアプリに「機能的筋力トレーニング」が記録される ✓
-
----
-
-### Work 4.1: App Storeカテゴリ変更 [完了]
-**手順** ※ App Store提出済み（app id 6761042542）＝カテゴリ設定済み。完了扱い 2026-08-25
-- [x] App Store Connect にログイン
-- [x] アプリのカテゴリを「Health & Fitness」に変更
-- [x] 保存
-
-### Work 4.2: アプリ説明文の更新 [完了]
-**手順** ※ App-Store-Content.txt の内容で提出済み。完了扱い 2026-08-25
-- [x] 以下の要素を強調した説明文に書き換え:
-  - 睡眠の質向上（規則正しい起床による概日リズム調整）
-  - 身体活動の促進（毎朝のスクワット運動）
-  - HealthKitとの連携（運動記録の保存）
-- [x] 「アラームアプリ」ではなく「睡眠健康改善・運動促進アプリ」としてフレーミング
-
-### Work 4.3: プライバシーポリシーの更新 [完了 2026-04-22]
-**手順** ※ progress.txt Phase 18.3 で対応済み（HealthKit使用を追記・GitHub Pages再デプロイ）。完了扱い 2026-08-25
-- [x] HealthKitデータの使用について追記
-  - 収集するデータ: ワークアウト（スクワット運動）
-  - 使用目的: 運動記録の保存、ヘルスケアアプリとの連携
-  - 第三者への提供: なし
-- [x] GitHub Pagesにデプロイ
-
-### Work 4.4: Critical Alert 再申請（HealthKit連携完了後）[却下 2026-07-06]
-**申請URL**: https://developer.apple.com/contact/request/notifications-critical-alerts-entitlement/
-
-**申請状況**:
-- [x] HealthKit連携実装完了後に申請（2026-04-22）
-- [x] 健康/フィットネスアプリとしてフレーミング
-- [x] 入力内容は `App-Store-Content.txt` 末尾のCritical Alert申請フォーム入力内容を参照
-- [x] **却下確認（2026-07-06）**: 2026-04-22の1回目申請（単純なアラーム申請）と一字一句同じ定型文で却下
-- 原因分析は problem.txt Problem 14「追記（2026-07-06）」参照。提出文面で "alarm notifications" "wake-up time" "ensure the user wakes up" 等、目覚まし用途を明示する語を多用していたことが再却下の一因と推測
-
-### Work 4.6: Critical Alert 3回目の再申請 [ユーザー方針: 実施する]
-**申請URL**: https://developer.apple.com/contact/request/notifications-critical-alerts-entitlement/
-
-⚠️ **前提の共有（重要）**: 1回目・2回目とも一字一句同一の定型文で却下されており、Appleはこのカテゴリの申請を機械的／方針的に除外している可能性が高いです。以下の改訂文案は「alarm」「wake up」等の目覚まし用途を想起させる語を避け、運動介入としての健康上の必然性を前面に出したものですが、**アプリの実態（毎日決まった時刻に鳴りスクワットを要求する）自体は変わらないため、3回目も却下される可能性が高いことをご了承の上で提出してください**。虚偽の医療的効能を主張する内容にはしていません（Apple Developer Programの規約違反リスクを避けるため）。
-
-**改訂版フォーム入力内容（案）**:
-- 【アプリの種類】: Health & Fitness
-- 【アプリについて説明してください】:
-  ```
-  Wake or Shame (Okiroya) is a health behavior intervention app that combats
-  sedentary lifestyle and irregular sleep-wake rhythms. At a time the user
-  schedules in advance, the app issues a notification that requires the user
-  to complete a set of physical exercises (squats), which are recorded to
-  Apple HealthKit as functional strength training workouts. The scheduled
-  time is user-configured and fixed, functioning as a recurring health
-  checkpoint rather than a general-purpose reminder.
-  ```
-- 【クリティカルアラートとして、どのような種類の通知を送信しますか？】:
-  ```
-  A single daily health-checkpoint notification tied to the user's chosen
-  physical activity schedule. If this notification is silenced, the user
-  misses the scheduled exercise checkpoint entirely for that day, undermining
-  the habit-formation protocol the app is built around.
-  ```
-- 【緊急アラートはどのくらいの頻度で送信されますか？】: Once per day（変更なし）
-- 【この権限が必要な理由と、アプリ内でどのように使用されるかを説明してください】:
-  ```
-  This app's entire function depends on the user reliably receiving a single
-  daily notification at a pre-scheduled time and responding with physical
-  activity. Unlike general reminder apps, a missed notification here cannot
-  be caught up later in the day - the health-checkpoint window is tied to
-  the user's chosen time and is not repeated. We are requesting this
-  entitlement narrowly: exactly one notification per day, only at the
-  user's own pre-configured time, never triggered by any other event or
-  third party.
-  ```
-- 上記はあくまで案です。送信前に内容をご確認ください
-
-**手順**:
-- [x] 上記文案で https://developer.apple.com/contact/request/notifications-critical-alerts-entitlement/ から再申請（2026-07-06 送信済み・App Type: Healthcare / How frequently: Regularly scheduled で提出）
-- [x] Appleからの回答を確認し、problem.txt / manual-work.txt に結果を追記（**2026-07-14 却下確認**。1・2回目と一字一句同一の定型文。分析は problem.txt Problem 14「追記（2026-07-14）」参照 → 文面ではなくユースケース実態での判定と結論）
-
-### Work 4.5: 承認後の対応
-- [ ] Appleからの承認メールを確認
-- [ ] Apple Developer Portal でProvisioning Profileを再生成
-- [ ] Critical Alertエンタイトルメントが含まれることを確認
-- [ ] Xcodeでプロファイルをダウンロード
-- [ ] Phase 17.12.6（旧タスク）の実装を再開
-- ※ 却下された場合は Phase 25.4 の警告UI実装（選択肢B）に切り替える
-  → 2026-07-14 ユーザー決定: 警告UIは実装せず完成。Work 4.7（4回目再申請）が承認された場合のみ本Workを再開
-
-### Work 4.7: Critical Alert 4回目の再申請（Phase 28 と並行・2026-07-14 追加）
-**申請URL**: https://developer.apple.com/contact/request/notifications-critical-alerts-entitlement/
-
-⚠️ **前提の共有**: 1〜3回目すべて一字一句同一の定型文で却下されており、文面改善では結果が変わらないことが実証済み（problem.txt Problem 14 追記 2026-07-14）。4回目で唯一増やせる材料は「**App Storeで公開済みの実アプリ**」という実績のみ。そのため**提出タイミングはアプリがApp Storeで公開された直後を強く推奨**（審査側がHealth & Fitnessカテゴリの実アプリ・HealthKit連携を自分の目で確認できる）。公開前に提出しても3回目と同じ材料しかなく、同一定型文の却下を繰り返す可能性が極めて高い。
-
-**4回目フォーム入力内容（案）**: Work 4.6 の文案をベースに、以下を追加・変更する
-- 【アプリについて説明してください】の末尾に公開済みの実績を追記:
-  ```
-  The app is now live on the App Store in the Health & Fitness category:
-  <App StoreのURL（公開後に記入）>
-  All squat workouts are recorded to Apple HealthKit as functional strength
-  training, which you can verify in the released app.
-  ```
-- その他の欄（通知の種類・頻度・必要理由）は Work 4.6 の文案を流用（Once per day / App Type: Health & Fitness）
-- 虚偽の医療的効能は主張しない（Developer Program規約違反リスク回避）
-
-**手順**:
-- [ ] App Store公開完了（Phase 28 / Work 5.x）を待つ
-- [ ] 上記文案のURL部分に実際のApp Store URLを記入して提出
-- [ ] 結果を problem.txt Problem 14 / 本ファイルに追記（承認された場合のみ Work 4.5 を再開）
-
----
-
-## Work 5: App Store申請準備
-
-### Work 5.1: App Store Connect設定 [完了]
-※ App Store提出済みのため完了扱い 2026-08-25
-- [x] バンドルID紐付け確認
-- [x] 価格設定（無料 + アプリ内課金）
-
-### Work 5.2: アプリ情報作成 [完了]
-※ App Store提出済みのため完了扱い 2026-08-25
-- [x] アプリ説明文（日本語）
-- [x] アプリ説明文（英語）
-- [x] キーワード設定（日本語）
-- [x] キーワード設定（英語）
-- [x] サポートURL準備
-- [x] カテゴリ選択
-
-### Work 5.3: スクリーンショット作成 [完了 2026-04-22]
-※ progress.txt Phase 18.4 で作成済み・提出済み。完了扱い 2026-08-25
-- [x] 6.7インチ（iPhone 15 Pro Max）
-- [x] 6.5インチ（iPhone 11 Pro Max）
-- [x] 5.5インチ（iPhone 8 Plus）
-
-### Work 5.4: プライバシーポリシー・利用規約作成
-- [x] プライバシーポリシー文書作成
-- [x] 利用規約文書作成
-- [x] ホスティング（GitHub Pages公開）
-  - 利用規約: https://jime0083.github.io/okiroya-support/terms-of-service.html
-  - プライバシーポリシー: https://jime0083.github.io/okiroya-support/privacy-policy.html
-
-### Work 5.5: Xcodeでのビルド→アップロード→審査申請（2026-07-14 ユーザー決定: EASではなくXcodeでビルド）
-※ 現在のプロジェクト状態（2026-07-14 確認済み）: version 1.0.0 / build 1 / bundle com.okiroya.app / Team GK79P6R4DF / 署名Automatic / エンタイトルメントにCritical Alertなし（署名エラーの心配なし）
-⚠️ **`npx expo prebuild` は絶対に実行しないこと**: ios/ ディレクトリには手動変更（HealthKitケイパビリティ・RCTNewArchEnabled=false等）が含まれており、prebuildで上書き消失する
-
-⚠️ **2026-08-25 追記**: 初回提出は完了し、Problem 47（Purpose Stringsプレースホルダー）で自動リジェクトされた。app.config.ts と ios/app/Info.plist を修正済み（Phase 26.11）。以下のアップロード〜提出手順は**修正版ビルドでの再実行**に使う（Phase 28）。
-
-**事前準備（App Store Connect にアプリレコードが無い場合のみ）** ※ アプリレコード作成済み（app id 6761042542）
-- [x] https://appstoreconnect.apple.com → マイApp → 「+」→ 新規App（作成済み）
-  - プラットフォーム: iOS / 名前: オキロヤ / プライマリ言語: 日本語 / バンドルID: com.okiroya.app / SKU: okiroya
-
-**ビルド→アップロード手順**:
-- [x] Xcodeで `ios/app.xcworkspace` を開く（**.xcodeproj ではなく .xcworkspace**。CocoaPods利用のため）（2026-07-15）
-- [x] 上部のスキームが「app」、実行先を「Any iOS Device (arm64)」に変更（シミュレータのままだとArchiveがグレーアウト）（2026-07-15）
-- [x] メニュー Product > Archive を実行（Release構成でJSバンドルも自動生成される。10分前後）（2026-07-15 Archive成功・version 1.0.0 (1)）
-- [ ] 完了後に開くOrganizerで該当アーカイブを選択 → 「Distribute App」→「App Store Connect」→「Upload」
-  - 署名は「Automatically manage signing」のまま進める（Distribution証明書はXcodeが自動生成）
-  - 2026-07-15 初回実行時に3エラーで失敗（Problem 46）→ 下記の対処後に再実行
-
-**Problem 46 の対処（2026-07-15 追加）** ※ 解決済み（PLA同意後アップロード成功・初回提出まで到達）。完了扱い 2026-08-25
-- [x] Account Holder（アカウント所有者）のApple IDで https://developer.apple.com/account にログイン
-- [x] ページ上部に表示される Program License Agreement 更新の同意バナーから「Review Agreement」→ 内容確認 → **Agree（同意）**
-- [x] （推奨）https://appstoreconnect.apple.com → 「契約 / Business」も開き、未同意の契約（特にPaid Applications）が無いか確認
-- [ ] 同意後2〜3分待ち、Xcodeの Window > Organizer → 既存アーカイブを選択 → 「Distribute App」を再実行（**再Archiveは不要**）
-  ※ 自動署名がDistribution証明書とApp Storeプロファイルを自動生成するため、エラー2・3（プロファイル/証明書なし）も同時に解消される見込み
-  ※ それでも証明書エラーが残る場合: Xcode > Settings > Accounts → Apple IDを選択 → 「Manage Certificates...」→ 左下「+」→「Apple Distribution」で手動作成してから再実行
-- [ ] アップロード成功後、App Store Connect > TestFlight タブでビルドの処理完了を待つ（10〜30分）
-- [ ] 「輸出コンプライアンス」の質問に回答: HTTPSなど標準的な暗号化のみ使用 → 「アプリは免除対象の暗号化のみを使用」を選択
-  ※ 毎回の質問を省略したい場合は Info.plist に ITSAppUsesNonExemptEncryption=false を追加（任意・要ユーザー指示）
-
-**審査申請（Work 5.1〜5.3 完了後）**:
-- [ ] App Store Connect > App情報・価格 を入力（Work 5.1）
-- [ ] バージョン情報にメタデータ・スクリーンショットを設定（Work 5.2 / 5.3）
-- [ ] 「ビルド」欄でアップロード済みビルドを選択
-- [ ] **サブスクリプション（月額200円/年額2,000円）を初回審査に含める**: バージョンページの「App内課金とサブスクリプション」でRevenueCat連携済みの2商品を選択（初回はアプリ本体と同時審査が必須）
-- [ ] 審査情報入力（デモアカウント: 審査員がログインできるテストアカウントのメール/パスワードを記載。X連携・アラーム動作の説明メモ推奨）
-- [ ] 審査提出
-
-
----
-
-## Work 6: セキュリティ修正・完成タスクに伴う手動作業（2026-07-04 追加）
-※ progress.txt Phase 19〜27 に対応
-
-### Work 6.1: Firebase Functions の再デプロイ（Phase 19.1 / 23 / 24 完了ごと）
-- [x] `cd functions && npm run build` でビルド確認（Phase 19.1分 2026-07-04 完了）
-- [x] TEST_API_KEY を生成して `functions/.env` に追記済み（2026-07-04。値は functions/.env を参照）
-- [x] `firebase deploy --only functions` でデプロイ（2026-07-04 完了・4関数更新成功）
-- [x] デプロイ後の確認（curl・2026-07-04 完了）:
-  - キーなし → 403 確認済み / 誤ったキー → 403 確認済み
-  - 正しいキー＋実在しないuserId → 404 "User not found"（認証通過を確認）
-
-### Work 6.2: Firestoreセキュリティルールのデプロイ・検証（Phase 19.2）
-※ 2026-07-04 ユーザー判断: 実機確認はSandbox課金の問題（下記Work 6.4）解消後に先送り。Phase 22.1（管理者バイパス）実装後にセットアップを通過して確認する
-- [x] `firebase deploy --only firestore:rules` でルールをデプロイ（2026-07-04 完了・コンパイル成功/リリース済み）
-- [x] 動作確認（実機）: アプリから自分のデータ読み書き（ログイン・アラーム設定・履歴表示）が正常に動くこと（2026-07-07 確認済み: ルール適用後の実機テストでログイン・アラーム発火・スクワット記録・統計加算・プラン表示が全て正常動作していることで担保）
-- [x] Firebase Console のルールプレイグラウンドで他人のusersドキュメント読み取りが拒否されること（2026-07-07 別方式で検証完了・下記参照）
-- [x] adminUsers コレクションへのクライアント書き込みが拒否されることを確認（2026-07-07 別方式で検証完了・下記参照）
-
-**検証方法の変更（2026-07-07）**: 現行のFirebaseコンソールUIでは旧「ルールプレイグラウンド」が廃止されていた（「開発とテスト」＝Emulator Suiteの案内のみ）。代わりに Firebase公式推奨の `@firebase/rules-unit-testing`＋Firestoreエミュレータで `firestore.rules` を自動検証（openjdk導入・ローカルエミュレータ上で実データ非接触）。テスト16件すべて期待通り成功:
-  - 本人アクセス（許可）: 自分のusers読み書き / 自分のhistory読み取り / 自分のadminUsers読み取り ✅
-  - 他人アクセス（拒否）: 他人のusers読み書き / 他人のhistory / 他人のadminUsers ✅
-  - adminUsersクライアント書き込み（拒否）: 新規作成 / 自分のadminUsers書き換え ✅
-  - サーバー専用（拒否）: alarmHistory読み書き / penaltyPosts / 未定義パス ✅
-  - 未認証（拒否）: users / adminUsers ✅
-  - テストスクリプト: scratchpad/rules-test/test-rules.mjs（一時ファイル）
-
-**Work 6.2 実施手順ガイド（2026-07-07 追記）**:
-1. 自分のUIDをコピーする
-   - https://console.firebase.google.com/project/okiroya-9af3f/authentication/users を開く
-   - 自分のアカウント（akito14140099@gmail.com）の行の「ユーザーUID」をコピー
-2. ルールプレイグラウンドを開く
-   - https://console.firebase.google.com/project/okiroya-9af3f/firestore/rules を開く
-   - 画面左側の「ルールプレイグラウンド」をクリック
-3. 以下の4ケースを1つずつ実行する（各ケース: 値を設定→「実行」ボタン）
-
-   | # | シミュレーションの種類 | ロケーション（パス） | 認証済み | Firebase UID | 期待結果 |
-   |---|---|---|---|---|---|
-   | 1 | get | /users/<自分のUID> | オン | <自分のUID> | ✅ 許可 |
-   | 2 | get | /users/aaaaOtherUser1234 | オン | <自分のUID> | ❌ 拒否 |
-   | 3 | create | /adminUsers/newDoc123 | オン | <自分のUID> | ❌ 拒否 |
-   | 4 | get | /alarmHistory/someDoc1 | オン | <自分のUID> | ❌ 拒否 |
-
-   - 「認証済み」トグルをオンにすると「プロバイダ」「Firebase UID」欄が出るので、プロバイダは google.com、UIDに自分のUIDを貼り付ける
-   - ケース3は「ビルドドキュメント」にダミーフィールド（例: uid = "test"）を1つ追加して実行
-   - 拒否の場合は「シミュレートされた読み取り（書き込み）が拒否されました」と赤く表示され、ルールの該当行がハイライトされる
-4. 4ケースの結果が期待どおりならこのWorkの残り2項目にチェックを付けて完了
-
-### Work 6.3: 実機E2Eテスト（Phase 27.4）[完了 2026-07-06]
-※ progress.txt Phase 27.4 の全項目が実機で合格済み。完了扱い 2026-08-25
-- [x] progress.txt Phase 27.4 のチェックリストを実機で実施
-- [x] X API のクレジット残量を事前に確認（https://developer.twitter.com/en/portal/dashboard）
-
-### Work 6.4: RevenueCat 復元動作・管理者バイパスの確認（Phase 22.1）
-- [x] App Store ConnectでSandboxテスターアカウント作成済み（2026-07-04 確認・6件）
-- [x] 管理者バイパス設定: Firebase Console > Firestore > `adminUsers` コレクションに自分のUIDでドキュメントを作成 → 課金ステップが自動スキップされることを確認（2026-07-06）
-- [x] iPhone側: 設定 > App Store > サンドボックスアカウント にサインイン（2026-07-06 新規Sandboxテスター 0083dijps@gmail.com で解決・購入成功）
-- [x] Sandboxテスターで購入→アプリ再インストール→セットアップを通過できることを確認（2026-07-07。同一Googleアカウントでログインすると RevenueCat logIn(uid) で購入が自動復元され課金ステップが自動スキップ・復元ボタン操作は不要だった）
-- [x] adminUsers に登録したUIDで課金なしにセットアップ完了できることを確認（2026-07-06）
-
-### Work 6.5: Critical Alert 再申請の結果確認（Phase 25.4）
-- [x] Appleからの返信メールを確認（2026-07-14 **3回目も却下**・定型文同一）
-- ~~承認された場合: entitlement実装タスクを progress.txt に追加して実装~~（却下のため対象外）
-- [x] 却下の場合: サイレントモード注意喚起UI（Phase 25.4 選択肢B）の実装可否を決定 → **ユーザー決定（2026-07-14）: 警告UIは実装せず完成、Phase 28（ビルド・リリース）と並行して4回目の再申請を行う（Work 4.7）**
-
-### Work 6.7: アラーム鳴動の再テスト（Problem 45 / 2026-07-07 追加）
-※ iOS仕様: ロック解除中は通知バナーが消えると音が止まる（バナースタイル「一時的」は約5〜6秒で自動消滅）。画面ロック中はバナーが消えないため30秒フルに鳴る。アプリ側からは制御不可
-※ 2026-07-07 ユーザー判断: ロック解除中（ホーム画面表示中）に音が5〜6秒で切れる挙動は現状のまま許容（手順1・3は任意）。ロック中テストはCritical Alert申請結果の確認後にまとめて実施する
-※ **注意**: 画面ロック中の通知音はCritical Alert承認とは無関係に鳴る（承認が必要なのは消音スイッチON時のみ）。手順2は消音スイッチがオフであれば承認を待たずいつでもテスト可能
-
-### 手順1: iOS設定の変更（任意・ロック解除中も鳴らし続けたい場合のみ）
-- [ ] iPhoneの 設定 > 通知 > オキロヤ > 「バナースタイル」を「一時的」→「持続的」に変更
-  ※「持続的」はユーザーが操作するまでバナーが消えない＝音が途中で切れなくなる
-
-### 手順2: 画面ロック状態での再テスト（実際の起床シーンの確認・最重要）
-- [x] 本体側面の消音スイッチがオフ（オレンジが見えない）ことを確認（2026-07-14）
-- [x] アラームを設定し、アプリをバックグラウンドにして**画面をロック**（電源ボタンを押して画面を消す）（2026-07-14）
-- [x] アラーム発火後、操作せずに放置 → 30秒サウンドが約30秒間隔で（ほぼ連続で）5分間鳴り続けることを確認（**2026-07-14 合格**: ロック画面でアラームが正常に機能することをユーザー実機確認）
-
-### 手順3: ロック解除中（ホーム画面表示中）での再テスト（任意・手順1実施後）
-- [ ] ホーム画面を表示したまま放置 → バナーが残り続け、音が5〜6秒で切れずに鳴ることを確認
-
----
-
-## Work 6.6: X連携の再接続（Problem 41 / Phase 26.7・2026-07-06 追加）
-※ Firestoreに保存されたXリフレッシュトークンが無効化されており（使い捨てトークンのローテーション連鎖切断）、サーバーからは復旧不可能。再連携が唯一の復旧手段
-- [x] アプリの「SNS連携設定」でXの連携を解除する（2026-07-06）
-- [x] 同画面でXを再連携する → Firestoreに新しいaccessToken/refreshTokenが保存される（2026-07-06）
-- [x] スクワット未検知テスト: アラーム発火→スクワットせず5分待つ→Xにペナルティ投稿が1件されることを確認（2026-07-06 日本語・英語とも成功。さらに約17時間後の再投稿＝401→リフレッシュ経路も成功 2026-07-07）
-  ※ 事前にX APIクレジット残量も確認（https://developer.twitter.com/en/portal/dashboard）。残量ゼロの場合は402エラーで投稿されない（Problem 13参照）
-
----
-
-## Work 7: 審査用デモXアカウントの提供（Problem 48 / Guideline 2.1(a)・2026-08-28 追加・案A）
-※ 審査官がXアカウントを持たずX連携ステップで足止め。App Store Connectの審査情報にデモXアカウントを登録し、審査官へ返信する。**新ビルド不要**（Information Needed は情報提供で解決可能）
-
-### 手順1: 審査用のXアカウント（既存のテスト用アカウントを使用）
-- [x] 審査用Xアカウントは既存のテスト用アカウントを使用（2026-08-28 ユーザー決定）
-  - **ユーザー名: @yagyo8888888888**（URL: https://x.com/yagyo8888888888）
-  - [x] **2段階認証（2FA）は無効**であることを確認済み（審査官がコードなしでログインできる）
-- [ ] 提出直前にブラウザ等で一度ログインしてアクティブ状態にしておく（新デバイス/IPからの不審ログイン判定・ロック回避のため。X側の "verify it's you" が出ると審査官がログインできない恐れ）
-  - ※ このアカウントには審査中にペナルティ投稿（寝坊投稿）が自動でされる。テスト用のため問題なし
-  - ⚠️ **パスワードはこのファイル（Git管理下）には書かない**。手順2でApp Store Connectの審査情報欄に直接入力する
-
-### 手順2: App Store Connect の審査情報に登録 [完了 2026-08-31]
-- [x] App Store Connect → オキロヤ → 該当バージョン(1.0) → 「App Review情報」
-- [x] 「メモ」欄に返信文案を貼り付け、Xユーザー名 @yagyo8888888888 とパスワードを記入（2026-08-31）
-- [x] （課金の壁対策）サブスク2商品（Okiroya Premium: Monthly/Yearly、com.okiroya.app.monthly / .yearly）を「サブスクリプション」画面から**「審査用に追加」**でこのバージョンに紐付け（2026-08-31。両商品とも状態は「提出準備中」＝Ready to Submit）
-
-### 手順3: 提出 [完了 2026-08-31]
-- [x] build 3（1.0.0）を選択し、メモ＋サブスク2商品を含めて「審査内容を更新」で再提出（2026-08-31）
-  ※ 案B（Xスキップ導線 Phase 26.12）＋自動更新開示文（Phase 26.13）を含むビルド。Resolution Center（App Reviewに返信）は使わず新規提出で対応
-- [ ] 審査結果を待ち、problem.txt / 本ファイルに結果を追記（承認 or 追加指摘）
-
-### 審査官への返信文案（英語・そのまま貼り付け可。<>部分を記入）
-```
-Thank you for reviewing our app.
-
-Our app requires connecting an X (Twitter) account to demonstrate its core
-feature (an automatic "penalty" post when the user fails to complete the
-morning squat routine). Please use the following demo X account:
-
-X (Twitter) demo account
-- Username: @yagyo8888888888
-- Password: <App Store Connectの審査情報欄に直接入力。このメモ貼り付け時に記入>
-(Two-factor authentication is disabled on this account, so no code is required.)
-
-How to sign in to the app:
-The app offers only "Sign in with Apple" and "Sign in with Google" (there is
-no email/password login). You can sign in using "Sign in with Apple" with your
-own Apple ID.
-
-Steps to verify all features:
-1. Launch the app and sign in with "Sign in with Apple".
-2. Set an alarm time and days.
-3. On the "Connect with X" step, tap "Connect with X" and log in with the demo
-   X account above, then authorize.
-4. Complete the short squat calibration.
-5. On the subscription step, complete the Sandbox purchase to proceed.
-6. To verify the core feature, set the alarm to a time about 1-2 minutes ahead,
-   lock the device, and wait. When the alarm rings, either perform squats to
-   stop it, or ignore it - after 5 minutes a penalty post is automatically
-   published to the connected X account.
-
-Please let us know if you need any further information. Thank you.
-```
-
-### 補足（案B・恒久対策）
-- コード側で X連携ステップに「後で設定する」スキップ導線を実装済み（progress.txt Phase 26.12）。次ビルドに含めればXアカウントなしでもセットアップ完了でき、将来の同種リジェクトを恒久的に回避できる
-
----
-
-## Work 8: サブスク説明の改訂とX審査アクセスの提供（Problem 50, 51・2026-09-07 追加）
-※ build 3 審査で Guideline 2.1(a)（Xログインに認証コード必要）と 3.1.2(c)（サブスク提供内容が不明確）で却下
-
-### Work 8.1: サブスク商品の説明改訂（Problem 51 / Guideline 3.1.2(c)）[完了 2026-09-08]
-- [x] Monthly Plan / Yearly Plan のローカリゼーション（表示名・説明）を提供内容が明確になるよう改訂（2026-09-08）
-- [x] 各商品に審査用スクリーンショット追加・配信可否（配信状況）設定（2026-09-08）
-- [x] build 4 提出時に2商品を「審査用に追加」で紐付け＝「4項目が提出されました」（アプリ本体＋グループ＋Monthly＋Yearly）（2026-09-08）
-  - ※初回は誤ってアプリ単独で提出→キャンセルし、アプリ＋サブスクを1提出にまとめ直して再提出
-
-### Work 8.2: 審査用デモモードのセットアップ（Problem 50 / Guideline 2.1(a)）
-※ ユーザー決定（2026-09-07）: 案X-A ハイブリッドデモモードを採用（コード実装は Phase 26.15 完了済み）。以下は提出前に必要な手動作業。
-※ 仕組み: 審査官はXログイン不要。ログイン画面でアニメーションを3秒以内に7回タップ→デモアカウント（Email/Password）でサインイン→ホームの「デモ: 寝坊ペナルティ投稿をテスト」ボタンで、事前連携済みXアカウントへ実際に投稿される。
-
-**Firebase / デモアカウント準備:**
-- [ ] Firebase Console → Authentication → Sign-in method で **Email/Password プロバイダを有効化**（※サインインに必須・要確認）
-- [x] デモアカウント作成（2026-09-07）: メール `review-demo@okiroya.app` / UID `cjRI5efbcRTe4P7u267xeYADjan1`（パスワードは .env のみに保存）
-- [x] UID `cjRI5efbcRTe4P7u267xeYADjan1` を adminUsers に登録済み（2026-09-07。新規ドキュメント isvIcH8sMCn0QFcSISdi・フィールド `uid`(string)）
-- [x] `.env` に `DEMO_ACCOUNT_EMAIL` / `DEMO_ACCOUNT_PASSWORD` を設定（Git管理外）（2026-09-07）
-
-**X事前連携（開発者が自端末で1回）:** [完了 2026-09-08]
-- [x] 開発者がアプリでデモサインイン（隠しジェスチャー）→セットアップ完了（実機で確認）（2026-09-08）
-- [x] SNS連携でX（@yagyo8888888888）を連携→Firestoreにトークン保存（2026-09-08）
-- [x] X APIクレジット残量を確認（2026-09-08）
-
-**デプロイ・提出:**
-- [x] `firebase deploy --only functions`（demoPenaltyPost をデプロイ）→ 2026-09-08 デプロイ完了（demoPenaltyPost 新規作成・他5関数更新成功）
-- [ ] `DEMO_ACCOUNT_EMAIL/PASSWORD` を設定した状態で build 番号を上げて Archive→Upload
-- [ ] App Store Connect 審査情報のメモに**デモモードの入り方**を英語で記載（下記文案）
-- [ ] 提出直前にデモアカウントでX連携が生きているか再確認（トークン失効対策）
-
-**審査メモ文案（英語・そのまま貼り付け可）:**
-```
-To review the app's core feature (auto penalty post to X) without an X login,
-please use the built-in App Review demo mode:
-
-1. On the login screen, tap the alarm clock animation 7 times quickly
-   (within ~3 seconds). This signs you into a demo account.
-2. On the Home screen, tap "Demo: Test oversleep penalty post".
-3. A real penalty post is published to the pre-connected demo X account
-   (@yagyo8888888888). You can verify the post on X.
-
-No X login/authentication code is required in this flow.
-```
-※ リスク: X APIクレジット切れ・トークン失効の場合は投稿失敗するため、提出直前の再連携とクレジット確認を必ず行う
-
-### Work 8.3: アプリ説明文に利用規約(EULA)リンクを追記（Problem 53 / Guideline 3.1.2）[2026-09-10 追加]
-※ build 4 が「説明文にEULAリンクが無い」で自動却下。メタデータのみ・新ビルド不要。
-- [ ] App Store Connect → オキロヤ → 配信 → バージョン1.0 → 「アプリの説明」（Description）
-- [ ] 日本語の説明文の末尾に下記ブロックを追記（利用規約リンク必須）
-- [ ] 英語ローカリゼーションがある場合は英語説明文にも同等の内容を追記
-- [ ] 保存 → build 4 の提出物を再提出（サブスク2商品は紐付け済み）
-
-**日本語 説明文に追記するブロック（コピペ用）:**
-```
-【サブスクリプションについて】
-オキロヤ 月額プラン（¥200/月）／ 年額プラン（¥2,000/年）
-・お支払いは購入確定時にApple IDアカウントに請求されます。
-・購読は自動更新されます。現在の期間終了の24時間前までに自動更新をオフにしない限り、期間が自動的に更新され、更新料金が請求されます。
-・購読の管理・自動更新の解除は、購入後にApp Storeアカウント設定から行えます。
-利用規約（EULA）: https://jime0083.github.io/okiroya-support/terms-of-service.html
-プライバシーポリシー: https://jime0083.github.io/okiroya-support/privacy-policy.html
-```
-
-**英語 説明文に追記するブロック（コピペ用）:**
-```
-Subscriptions
-Okiroya Monthly Plan (¥200/month) / Yearly Plan (¥2,000/year)
-- Payment will be charged to your Apple ID account at confirmation of purchase.
-- The subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current period; your account will be charged for renewal within 24 hours prior to the end of the current period.
-- You can manage subscriptions and turn off auto-renewal in your App Store account settings after purchase.
-Terms of Use (EULA): https://jime0083.github.io/okiroya-support/terms-of-service.html
-Privacy Policy: https://jime0083.github.io/okiroya-support/privacy-policy.html
-```
-
-### Work 8.4: 審査官がIAPを発見できるようにする（Problem 54 / Guideline 2.1(b)）[2026-09-18 追加]
-※ デモアカウント(admin)は課金画面をスキップするため、審査官がIAPを発見できなかった。2.1(b) Information Needed は返信で審査継続（新ビルド不要）。
-
-**① 有料App契約（Paid Apps Agreement）の同意を確認（最優先）**
-- [x] App Store Connect → 「ビジネス」→ 契約 で **有料アプリ契約が「有効」** を確認（2026-09-18・すべての国または地域／銀行口座・納税フォームも設定済み）。※適用期間の表示が 2026-09-25 まで＝定期更新される期間表示。契約自体は有効
-
-**② 審査官へ返信（App Reviewに返信）: IAP発見手順を提供** [完了 2026-09-18 返信送信済み]
-- [x] 却下メッセージの「App Reviewに返信」から下記英文を送信（2026-09-18・新ビルド不要・同じ審査が継続）
-
-```
-Thank you for the review.
-
-The In-App Purchases (Monthly Plan / Yearly Plan) are shown on the subscription
-screen at the end of the app's onboarding. Please use a NORMAL account (not the
-demo mode) to reach it:
-
-1. Launch the app and sign in with "Sign in with Apple" using your own Apple ID
-   (this creates a normal user account).
-2. Set an alarm time and days.
-3. On the "Connect with X" step, tap "Set up later" to skip it.
-4. Proceed through the short squat calibration (if it cannot be completed on the
-   review device, tap OK on the dialog to continue).
-5. You will reach the subscription screen showing "Monthly Plan (¥200/month)"
-   and "Yearly Plan (¥2,000/year)". You can complete a Sandbox purchase here.
-
-Note: The demo mode (tapping the animation 7 times on the login screen) is only
-for verifying the X auto-post feature and intentionally bypasses the paywall for
-admin/demo accounts. To locate and test the In-App Purchases, please use a normal
-account as described above.
-
-We have also confirmed the Paid Apps Agreement is active.
-```
-- [ ] 返信後、審査官がsandboxで購入できるか（＝Paid Apps Agreement同意済み・商品がsandboxで有効）を担保
-
-### Work 8.5: マーケティング/メタデータのshame表現除去・英語名変更（Problem 55 / Guideline 1.1.1）[2026-09-24 追加]
-※ 寝坊の自動SNS投稿が「mean-spirited」と却下（Extended Review=アカウント除名警告付き）。コードは是正済み（Phase 26.17）。App Store Connect側も是正が必須。新バイナリ提出が必要。
-
-**① 英語アプリ名の変更（Shame除去）**
-- [ ] App Store Connect → アプリ情報 → 英語(U.S.)ローカリゼーションの「名前」を **Wake or Shame → WakeCheck** に変更
-- [ ] サブタイトル・キーワードに "shame" 等があれば中立化
-
-**② 説明文（概要）の是正（日本語・英語とも）**
-- [ ] "監視" "バレる" "shame" "ペナルティ(罰)" 等の圧力・中傷を想起させる表現を削除し、「寝坊していないかをフォロワーがチェック」「起床の習慣化をサポート」等の前向き表現に置換
-- [ ] 「自動投稿はユーザーの同意（オプトイン）に基づき、設定でいつでもオフにできる」旨を明記（Appleの"without opt-out"懸念に先回り）
-- [ ] 利用規約(EULA)/プライバシーポリシーのリンクは維持（Problem 53対応済み）
-
-**③ スクリーンショットの是正**
-- [ ] "絶対に寝坊しない" 等はOKだが、"寝坊がフォロワーにバレる" "監視" 等のshame表現が写っているスクショを差し替え（「フォロワーがチェック」等の中立表現へ）
-
-**④ 再ビルド・再提出**
-- [ ] build番号を上げて Xcode Archive→Upload（Phase 26.17のコード反映）
-- [ ] 審査メモ: デモモード手順（Problem 50）＋通常アカウントでのIAP到達手順（Problem 54）に加え、「寝坊時の自動投稿はオンボーディングの同意画面でオプトインし、設定でオプトアウト可能」である旨を明記
-- [ ] build選択＋サブスク2商品紐付け＋審査提出
-
-**⚠️ 重要**: Extended Review（アカウント除名）警告下のため、上記①〜③（メタデータ）とコード是正（Phase 26.17）を漏れなく反映してから提出すること。同種問題の再提出繰り返しは厳禁。
-
----
-
-## Work 9: AlarmKitの実機確認（Problem 56 / Phase 26.18・2026-10-11 追加）
-※ ロック画面・マナーモード・集中モードでの鳴動は実機でしか最終確認できない。iOS 26以上の iPhone が必要。Phase 26.18 の試作（PoC）完了後に実施。
-
-- [ ] iOS 26以上の実機に開発ビルドを入れる（`npx expo run:ios --device`）
-- [ ] 初回のAlarmKit許可ダイアログが出て、文言（NSAlarmKitUsageDescription）が正しく表示される
-- [ ] 画面ロック中・マナーモードON・集中モードONのそれぞれで、予約したアラームが alarm.caf で鳴る
-- [ ] アラームが鳴り続ける長さ（停止するまで鳴るか、一定時間で止まるか）を記録
-- [ ] 停止ボタン／音量ボタン／Live Activityの上スワイプのそれぞれで、アラームがどうなるか・アプリが開くか（stopIntent）を記録
-- [ ] 設定アプリでAlarmKitの許可をOFFにした時に、アプリ側で検知できる
+# オキロヤ(WakeCheckSquat) - 手動作業タスク (manual-work.txt)
+# 2026-12-30 /youken-rule で整理。旧 Work 1.7〜9 は archive.txt 末尾へ移動(未完了項目の扱いも archive.txt に記載)
+# 運用ルール:
+# - Claudeが代行できない外部サービス設定・実機での確認・提出・意思決定をここで管理する
+# - 各Workの「最終ライン」= progress.txt のどのタスク開始前までに完了が必要か
+# - 各Phase開始前にこのファイルを確認し、最終ラインを過ぎそうな未完了Workがあれば
+#   Claudeがユーザーに通知して作業を停止する
+# - 手順は確証のある単一の手順だけを書く(画面が変わりうる箇所は推測で断定しない。未確認と明記する)
+# - パスワード・秘密情報はこのファイル(Git管理下)に書かない
+
+=====================================
+Work 9: AlarmKit の実機での鳴動の確認(Problem 56)
+=====================================
+[ ] 状態: 未着手
+※ 旧 Work 9 を引き継ぎ。ロック画面・マナーモード・集中モードでの鳴動は実機でしか確かめられない。iOS 26 以上の iPhone が必要
+※ 試作パネル(開発ビルドのホーム画面の「AlarmKit 試作」)から操作する。試作パネルは progress 33-7 で削除するため、それより前に行う
+内容:
+  1. Mac と iPhone をケーブルでつなぐ。ターミナルでプロジェクトのフォルダに移動して `npx expo start` で Metro を起動したまま、Xcode で ios/app.xcworkspace を開き、
+     上部の実行先を自分の iPhone にして Run(▶)を押す(スキームの Build Configuration は Debug。アプリは本番の Firebase につながり、エミュレータにはつながない)
+  2. ログイン → ホームの試作パネルで「許可を求める」→ 許可ダイアログの文言(NSAlarmKitUsageDescription)が表示されることを確認
+  3. 試作パネルで1〜2分後のアラームを予約し、次の3つの状態でそれぞれ鳴るかと音(alarm.caf かシステムの既定音か)を記録:
+     (a) 画面ロック中 (b) マナーモード ON (c) 集中モード ON
+  4. 鳴り続ける長さ(停止するまで鳴るか、一定時間で止まるか)を記録
+  5. 停止ボタン/音量ボタン/上スワイプのそれぞれで、アラームがどうなるか・アプリが開くか(stopIntent)を記録
+  6. 結果を Claude に共有する(progress 33-1 の判断材料にする)
+最終ライン: progress 33-1 開始前
+
+=====================================
+Work 10: 本番の Firebase へのデプロイ
+=====================================
+[ ] 状態: 未着手
+※ Claude はユーザーの承認を得てからデプロイを実行する(CLAUDE.md 安全ルール)。この Work は承認とデプロイ後の確認
+内容:
+  1. Phase 30・32 の完了後、Claude から「functions と firestore.rules をデプロイしてよいか」の確認が来たら承認する
+     (デプロイで demoPenaltyPost・testPenalty が本番から削除され、新しい投稿文・寝坊の数え方・課金の判定が有効になる)
+     ※ 本番のサーバーが新しい動きになるため、アプリの新しいビルドを入れた端末で Work 14 を行う前提でデプロイする
+  2. デプロイ時に Firebase CLI が「削除される関数がある」と確認を求めたら、demoPenaltyPost と testPenalty であることを確かめて削除に同意する
+  3. 管理者アカウント(adminUsers 登録済み)で、アラーム → スクワットせず5分待つ → 新しい文面で X に投稿され、ホームの寝坊日数が1増えることを確認する
+最終ライン: progress 27-7 開始前
+
+=====================================
+Work 11: 審査用 X アカウントの準備
+=====================================
+[ ] 状態: 未着手
+※ 旧 Work 7 を引き継ぎ。審査用Xアカウント: @yagyo8888888888(2段階認証は無効にしてある。2026-08-28 確認)
+※ 審査官はこのアカウントで X 連携を行う(初回設定の X 連携はスキップできないため。requirements.md 4-2)。
+   Problem 50 で、審査官の端末で X が認証コードを求めて止まったことがある。下の手順2はその対策で、完全に防げるかは未確認
+内容:
+  1. X にこのアカウントでログインし、2段階認証が無効のままであることを確認する
+  2. 提出の直前に、ブラウザでこのアカウントに一度ログインしてアクティブな状態にしておく
+  3. このアカウントの X の投稿(寝坊の投稿)は審査中に実際に行われる。テスト用のため問題ない
+  4. X API のクレジット残量を確認する(https://developer.x.com の Developer Portal。残量ゼロだと投稿が 402 で失敗する。Problem 13)
+  5. パスワードは App Store Connect の「App Review に関する情報」の Sign-In Information に直接入力する(Work 13)。このファイルには書かない
+最終ライン: progress 28-2 開始前
+
+=====================================
+Work 12: App Store Connect の掲載情報の更新
+=====================================
+[ ] 状態: 未着手
+※ progress 30-9 の下書き(docs/review/app-store-listing.md)を使う。旧 Work 8.3・8.5 を統合
+内容:
+  1. App Store Connect → オキロヤ → アプリ情報 → 英語(U.S.)ローカリゼーションの「名前」を WakeCheckSquat に変更する
+  2. 日本語・英語の説明文・サブタイトル・キーワードを、docs/review/app-store-listing.md の内容に置き換える
+     (罰・恥・圧力の言葉を使わない。自動投稿は本人が許可した場合のみ・設定でいつでもオフにできることを書く。利用規約(EULA)・プライバシーポリシーのリンクを入れる)
+  3. スクリーンショットを、新しい文言の画面で撮り直したものに差し替える(「バレる」「監視」「ペナルティ」等が写っているものを残さない)
+  4. 「価格および配信状況」で配信する国と地域をすべての国と地域にする(requirements.md 1: 全世界)
+  5. サブスク2商品(Monthly / Yearly)の表示名・説明に罰・恥・圧力の言葉が無いことを確認する
+最終ライン: progress 28-2 開始前
+
+=====================================
+Work 13: ビルドのアップロードと審査への提出
+=====================================
+[ ] 状態: 未着手
+※ 実機テストのために TestFlight は使わない。アーカイブ・アップロードは提出のときだけ(CLAUDE.md 共通の決まり)
+内容:
+  1. Xcode で ios/app.xcworkspace を開き、実行先を「Any iOS Device (arm64)」にして Product > Archive
+  2. Organizer で「Distribute App」→「App Store Connect」→「Upload」
+  3. App Store Connect の TestFlight タブでビルドの処理が「完了」になるのを待つ(輸出コンプライアンスの質問は ITSAppUsesNonExemptEncryption=false により出ない見込み)
+  4. バージョンのページでビルドを選び、サブスク2商品を「審査用に追加」で紐付ける
+  5. 「App Review に関する情報」の Notes に docs/review/app-review-notes.md の英文を貼り、Sign-In Information に審査用Xアカウント(Work 11)の ID とパスワードを入れる
+  6. 提出する。却下メッセージのスレッド(Resolution Center)にも、docs/review/app-review-notes.md の「Resolution Center への返信」の英文を送る
+  7. 審査の結果を Claude に共有する
+最終ライン: progress 28-2
+
+=====================================
+Work 14: 実機での確認(Phase 27)
+=====================================
+[ ] 状態: 未着手
+※ Xcode で iPhone に直接入れて行う(Work 9 の手順1と同じ入れ方)。本番の Firebase につながる。可能なら iOS 26 以上と iOS 17〜25 の2台で行う
+※ 旧 progress 26.10・26.13・26.14 の未確認項目を含む
+内容:
+  1. iOS 26 以上: 初回設定 ③ で AlarmKit の許可を拒否すると先に進めず、許可すると進める
+  2. iOS 26 以上: 画面ロック中・マナーモード ON で、アラームが鳴る。停止ボタンでアプリが開きスクワット画面になる。止めて閉じても30秒後に再び鳴る
+  3. iOS 26 以上: スクワット10回で以後の予備が鳴らない。翌日(次の曜日)も通常どおり鳴る
+  4. iOS 26 以上: 設定アプリで AlarmKit の許可をオフにすると、起動時に案内画面だけが出る。許可を戻すとホームに戻る
+  5. iOS 17〜25(端末がある場合): 初回設定とホームにマナーモードの案内が出る。マナーモード OFF・画面ロック中に30秒おきに5分間鳴る
+  6. 初回設定が ①→②→③→④→⑤→⑥→⑦→⑧ の順で進み、X 連携にスキップが無い。⑦ に連携するアカウントが表示される
+  7. 課金画面に「できること」3項目・自動更新の説明・規約リンクが表示される
+  8. メニューの「寝坊時のXへの自動投稿」の ON/OFF が切り替えられる。OFF の日は寝坊しても投稿されない(寝坊日数は増える)
+  9. ON の日にスクワットせず5分待つと、新しい文面(今月◯回目・累計◯回目)で1件だけ投稿される
+  10. アプリを開いた時点で通知の再送が止まりループ音に切り替わる。スクワット完了後は鳴らない
+  11. 結果を Claude に共有する(問題があれば problem.txt に記録して修正タスクを追加する)
+最終ライン: progress 28-1 開始前
