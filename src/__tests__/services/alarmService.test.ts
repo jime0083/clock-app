@@ -727,10 +727,28 @@ describe('alarmService', () => {
       expect(localUpdateUserDocument).not.toHaveBeenCalled();
     });
 
-    it('does not throw when the Firestore write fails (error is logged, not surfaced)', async () => {
+    it('still stops the alarm when the Firestore write fails (Problem 67 完了条件1)', async () => {
       mockUpdateUserDocument.mockRejectedValueOnce(new Error('firestore write failed'));
 
       await expect(alarmService.recordSquatCompletion()).resolves.toBeUndefined();
+
+      expect(mockStopAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('idle');
+    });
+
+    it('stops the alarm and returns without waiting for an offline write that never resolves (Problem 67 完了条件2)', async () => {
+      // Simulate offline: the updateDoc promise never settles (the SDK is
+      // still waiting for the write to reach the server)
+      mockUpdateUserDocument.mockReturnValueOnce(new Promise<void>(() => {}));
+
+      await expect(alarmService.recordSquatCompletion()).resolves.toBeUndefined();
+
+      expect(mockUpdateUserDocument).toHaveBeenCalledWith(
+        uid,
+        expect.objectContaining({ squatCompletedAt: expect.anything() })
+      );
+      expect(mockStopAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('idle');
     });
   });
 
@@ -798,10 +816,27 @@ describe('alarmService', () => {
       expect(localUpdateUserDocument).not.toHaveBeenCalled();
     });
 
-    it('does not throw when the Firestore write fails (error is logged, not surfaced)', async () => {
+    it('still stops the alarm when the Firestore write fails (Problem 67 完了条件1)', async () => {
       mockUpdateUserDocument.mockRejectedValueOnce(new Error('firestore write failed'));
 
       await expect(alarmService.recordAlarmFailure()).resolves.toBeUndefined();
+
+      expect(mockStopAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('idle');
+    });
+
+    it('stops the alarm and returns without waiting for an offline write that never resolves (Problem 67 完了条件2)', async () => {
+      // Simulate offline: the updateDoc promise never settles
+      mockUpdateUserDocument.mockReturnValueOnce(new Promise<void>(() => {}));
+
+      await expect(alarmService.recordAlarmFailure()).resolves.toBeUndefined();
+
+      expect(mockUpdateUserDocument).toHaveBeenCalledWith(
+        uid,
+        expect.objectContaining({ alarmFailedAt: expect.anything() })
+      );
+      expect(mockStopAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('idle');
     });
   });
 

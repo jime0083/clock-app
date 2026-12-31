@@ -713,17 +713,25 @@ class AlarmService {
       return;
     }
 
-    try {
-      await updateUserDocument(this.currentUserId, {
-        squatCompletedAt: Timestamp.now(),
+    // Decide the completion time first (this is the moment the squats were
+    // actually finished), then fire the Firestore write without waiting for
+    // it to reach the server. Offline (airplane mode), the updateDoc promise
+    // can stay pending indefinitely, and a rejected write must never skip
+    // stopAlarm either — both would leave the alarm ringing even though the
+    // user finished the squats (Problem 67). The write keeps running in the
+    // background; failures are only logged.
+    updateUserDocument(this.currentUserId, {
+      squatCompletedAt: Timestamp.now(),
+    })
+      .then(() => {
+        logger.log('[Alarm] Squat completion recorded');
+      })
+      .catch(error => {
+        console.error('[Alarm] Error recording squat completion:', error);
       });
-      logger.log('[Alarm] Squat completion recorded');
 
-      // Stop the alarm
-      await this.stopAlarm();
-    } catch (error) {
-      console.error('[Alarm] Error recording squat completion:', error);
-    }
+    // Stop the alarm regardless of whether the write above has resolved yet
+    await this.stopAlarm();
   }
 
   /**
@@ -736,17 +744,22 @@ class AlarmService {
       return;
     }
 
-    try {
-      await updateUserDocument(this.currentUserId, {
-        alarmFailedAt: Timestamp.now(),
+    // Same reasoning as recordSquatCompletion (Problem 67): decide the
+    // failure time first, then fire the write without waiting for it to
+    // reach the server, and always stop the alarm regardless of whether the
+    // write resolves, rejects, or stays pending (offline).
+    updateUserDocument(this.currentUserId, {
+      alarmFailedAt: Timestamp.now(),
+    })
+      .then(() => {
+        logger.log('[Alarm] Alarm failure recorded');
+      })
+      .catch(error => {
+        console.error('[Alarm] Error recording alarm failure:', error);
       });
-      logger.log('[Alarm] Alarm failure recorded');
 
-      // Stop the alarm
-      await this.stopAlarm();
-    } catch (error) {
-      console.error('[Alarm] Error recording alarm failure:', error);
-    }
+    // Stop the alarm regardless of whether the write above has resolved yet
+    await this.stopAlarm();
   }
 
   /**

@@ -2347,7 +2347,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 - 3: 使われていないことを確かめてから消す → progress 27-6c
 
 
-## Problem 67: スクワット完了の記録が書けないと、アラームが止まらず寝坊と数えられる(2027-01-01)
+## Problem 67: スクワット完了の記録が書けないと、アラームが止まらず寝坊と数えられる(2027-01-01) [解決済み 2027-01-01・progress 27-5a・27-5b(サーバーの判定は変えない・ユーザー決定)]
 
 ### 症状(27-5 の実装担当が発見・レビュー担当がコードで確認)
 - src/services/alarmService.ts の recordSquatCompletion / recordAlarmFailure は、updateUserDocument(Firestore の updateDoc)のあとに stopAlarm を呼ぶ。
