@@ -111,7 +111,8 @@
     "monthlySquats": "This month's squats",
     "day": " days",
     "times": " times",
-    "silentModeNotice": "Alarms won't ring in Silent Mode. Please turn off Silent Mode before going to bed."
+    "silentModeNotice": "Alarms won't ring in Silent Mode. Please turn off Silent Mode before going to bed.",
+    "airplaneModeNotice": "Please don't turn on Airplane Mode while you sleep. Without an internet connection, your squats can't be recorded and it will count as oversleeping."
   },
   "wakeup": {
     "successTitle": "Wake up success!",

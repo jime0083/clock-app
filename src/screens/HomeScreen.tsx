@@ -12,6 +12,7 @@ import { AlarmCard } from '@/components/home/AlarmCard';
 import { StatCard } from '@/components/home/StatCard';
 import { SNSConnectionCard } from '@/components/home/SNSConnectionCard';
 import { SilentModeNoticeCard } from '@/components/home/SilentModeNoticeCard';
+import { AirplaneModeNoticeCard } from '@/components/home/AirplaneModeNoticeCard';
 import AlarmSettingScreen from '@/screens/AlarmSettingScreen';
 import { LanguageSettingModal } from '@/components/modals/LanguageSettingModal';
 import { DeleteAccountModal } from '@/components/modals/DeleteAccountModal';
@@ -332,6 +333,9 @@ const HomeScreen: React.FC = () => {
 
         {/* iOS 17〜25 のみ表示（requirements.md 3-1/4-2, progress.txt 33-7a） */}
         <SilentModeNoticeCard />
+
+        {/* すべての端末に表示（requirements.md 4-2, progress.txt 27-5b / Problem 67） */}
+        <AirplaneModeNoticeCard />
 
         <View style={styles.statsGrid}>
           <View style={styles.statsRow}>

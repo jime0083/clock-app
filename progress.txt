@@ -55,9 +55,11 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
     完了条件: (1) 書き込みが例外のときも stopAlarm が呼ばれるテスト (2) 書き込みが解決しない(保留のまま)ときも stopAlarm が呼ばれ、recordSquatCompletion が返るテスト
               (3) 正常時に squatCompletedAt / alarmFailedAt が今までどおり書かれるテスト (4) 型チェック・lint・Jest が通る
 
-[ ] 27-5b ホームに機内モードの案内を出す(Problem 67)  【普通】+ okiroya-store-check
+[x] 27-5b ホームに機内モードの案内を出す(Problem 67)  【普通】+ okiroya-store-check
     内容: requirements.md 4-2 のホームの行の文言で、マナーモードの案内(SilentModeNoticeCard)と同じ部品・スタイルの案内を、すべての端末のホームに出す。文言は ja/en に足す
     完了条件: (1) iOS・Android のどちらでも出る (2) マナーモードの案内の出る条件は変わらない (3) 型チェック・lint・Jest が通る (4) okiroya-store-check が PASS
+    ※完了(2027-01-01): PASS(tsc OK・lint 61件・Jest 37スイート550件。SilentModeNoticeCard と同じスタイルの AirplaneModeNoticeCard を全端末のホームに出す(マナーモードの案内の下)。
+      マナーモードの案内は変更なし。okiroya-store-check PASS)
 
 [ ] 27-6a 許可ダイアログの説明文の英語版(Problem 66-1)  【普通】
     内容: requirements.md 8 の表のとおり、Expo の locales(app.config.ts の locales と英語の JSON・ios.infoPlist.CFBundleAllowMixedLocalizations)で Info.plist の4つの説明文に英語版を入れ、
