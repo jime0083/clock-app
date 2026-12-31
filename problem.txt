@@ -2327,3 +2327,22 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ### 対応
 - progress 33-4b: アプリ起動時(HomeScreen)は、時刻・曜日が前回 AlarmKit に予約したものと同じで本体があれば予備だけを組み直す(33-4 の予備だけの組み直しを使う)。時刻・曜日が変わった・本体が無いときは今までどおり scheduleAlarm
+
+## Problem 66: 提出前の文言の確認(27-6)で見つかった3点(2027-01-01)
+
+### 症状(okiroya-store-check 27-6 FAIL)
+1. 許可ダイアログの説明文(NSAlarmKitUsageDescription・NSHealthShare/UpdateUsageDescription・NSMotionUsageDescription)が日本語だけで、英語の端末でも日本語が出る。
+   初回③の画面(英語)のすぐ後に日本語のダイアログが出る。AlarmKit の日本語は画面の文と「例: 」の有無だけ違う
+2. store-review/app-review-notes.md 18行目の "optional accountability feature" が、前回の却下理由 "social pressure mechanism" を思わせるおそれ
+3. ja.json / en.json に、どの画面からも使われていない古い文言(paywall.feature1〜4 のカスタムアラーム音・alarm.uploadSound / customSound / soundSettings / soundDescription / snooze・旧い初回設定 setup.step1Title など)が残っている(CLAUDE.md ルール6 の実装しない機能の文言を含む)
+
+### 原因
+1. app.config.ts は ios.infoPlist と各プラグインに日本語の文字列だけを指定しており、Expo の locales(ロケール別の Info.plist)を使っていない
+2. 審査メモの下書き(30-9)で使った言葉が、requirements.md の言い方(フォロワーがチェック)に揃っていなかった
+3. 画面を作り直したとき(Phase 26・31)に使わなくなったキーを消していなかった
+
+### 対応(2027-01-01 ユーザー決定)
+- 1: 英語版を入れ、AlarmKit の日本語から「例: 」を取る(requirements.md 8 の表)→ progress 27-6a
+- 2: "As an optional feature, ... so that their followers can check whether they overslept." に直す → progress 27-6b
+- 3: 使われていないことを確かめてから消す → progress 27-6c
+

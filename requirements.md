@@ -178,6 +178,13 @@ UIは極力変更しない(2026-12-30 ユーザー指示)。新しく足す画�
 - 輸出コンプライアンス: 独自の暗号化は使わない。Info.plist に ITSAppUsesNonExemptEncryption = false(2026-12-30)
 - 対応端末: iPhone・iOS 17.0 以上。最小 iPhone SE(幅375pt)
 - スクワット検知の見逃しゼロ(CLAUDE.md ルール1)
+- 許可ダイアログの説明文(Info.plist の Purpose String)は日本語と英語(端末の言語で出し分け。Expo の locales)。2027-01-01 決定:
+  | キー | 日本語 | 英語 |
+  |------|--------|------|
+  | NSAlarmKitUsageDescription | 設定した起床時刻に目覚ましアラームを鳴らすために使用します。画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。(初回③の説明と同じ) | Used to ring your wake-up alarm at the time you set. Even while the screen is locked or Silent Mode is on, it plays the alarm sound and shows the alarm on the Lock Screen at the time you set. |
+  | NSHealthShareUsageDescription | スクワット運動の履歴を表示するために、ヘルスケアデータへのアクセスを許可してください。 | Allow access to Health data to show your squat exercise history. |
+  | NSHealthUpdateUsageDescription | スクワット運動をワークアウトとして記録するために、ヘルスケアデータへの書き込みを許可してください。 | Allow writing to Health data to record your squats as workouts. |
+  | NSMotionUsageDescription | アラーム停止のためのスクワット運動を検知するために、モーションセンサー（加速度センサー）を使用します。例: アラーム鳴動中に体の上下動を計測し、規定回数のスクワット完了を判定してアラームを止めます。 | Uses the motion sensor (accelerometer) to detect the squats that stop the alarm. For example, while the alarm is ringing, it measures your up-and-down movement and stops the alarm when you finish the required number of squats. |
 
 ## 9. 開発プロセス(ハーネス)
 - 各タスクは **okiroya-impl**(実装担当)が実装し、**okiroya-review**(レビュー担当)が型チェック・lint・Jest(アプリ・functions)と、ネイティブを変えたタスクではシミュレータでのビルドで検証する

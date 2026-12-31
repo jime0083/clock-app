@@ -47,7 +47,23 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
           既存テストの全件実行と不足分のテスト追加で確かめる
     完了条件: (1) アプリ・functions の Jest が全件通る (2) サービス層のカバレッジ80%以上 (3) 型チェック・lint が通る
 
+[ ] 27-6a 許可ダイアログの説明文の英語版(Problem 66-1)  【普通】
+    内容: requirements.md 8 の表のとおり、Expo の locales(app.config.ts の locales と英語の JSON・ios.infoPlist.CFBundleAllowMixedLocalizations)で Info.plist の4つの説明文に英語版を入れ、
+          AlarmKit の日本語から「例: 」を取る。プラグイン(expo-sensors・react-native-healthkit)に渡している文も同じにそろえる
+    完了条件: (1) prebuild した ios/ の en.lproj(InfoPlist.strings)に英語の4つ・日本語の Info.plist に表どおりの4つ (2) リポジトリ外の複製でシミュレータのビルドが通り起動する
+              (3) 型チェック・lint・Jest が通る
+
+[ ] 27-6b 審査メモの言い方の修正(Problem 66-2)  【軽】
+    内容: store-review/app-review-notes.md の "optional accountability feature" の文を "As an optional feature, if the user did not finish the squats within 5 minutes (overslept), the app can post a short note to the user's OWN linked X (Twitter) account so that their followers can check whether they overslept." に直す。ほかに accountability の語があればそろえる
+    完了条件: (1) accountability の語が store-review/ に無い
+
+[ ] 27-6c 使われていない文言の削除(Problem 66-3)  【軽】
+    内容: ja.json / en.json から、どの画面・コードからも参照されていないキー(paywall.*・alarm.uploadSound / customSound / soundSettings / soundDescription / snooze・旧い setup.step1Title〜step3Description / welcome / connectXTitle / calibrationTitle / startCalibration など)を、
+          grep で参照が無いことを1件ずつ確かめてから消す。ja/en のキーをそろえたままにする
+    完了条件: (1) 消したキーが src・App.tsx・functions から参照されていない (2) ja/en のキーが一致 (3) 型チェック・lint・Jest が通る
+
 [ ] 27-6 文言・掲載情報・審査メモの最終確認  【軽】+ okiroya-store-check
+    ※開始前確認(追加 2027-01-01): 27-6a・27-6b・27-6c 完了後に再確認
     ※開始前確認: 30-9 の下書き完了(Phase 31〜33 で仕様が変わっていれば下書きも直してから)
     内容: ja/en・投稿文・Purpose String・store-review/ の審査メモと返信文・掲載情報の下書きを okiroya-store-check で全件確認する
     完了条件: (1) okiroya-store-check が PASS
