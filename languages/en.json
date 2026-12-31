@@ -1,0 +1,6 @@
+{
+  "NSAlarmKitUsageDescription": "Used to ring your wake-up alarm at the time you set. Even while the screen is locked or Silent Mode is on, it plays the alarm sound and shows the alarm on the Lock Screen at the time you set.",
+  "NSHealthShareUsageDescription": "Allow access to Health data to show your squat exercise history.",
+  "NSHealthUpdateUsageDescription": "Allow writing to Health data to record your squats as workouts.",
+  "NSMotionUsageDescription": "Uses the motion sensor (accelerometer) to detect the squats that stop the alarm. For example, while the alarm is ringing, it measures your up-and-down movement and stops the alarm when you finish the required number of squats."
+}

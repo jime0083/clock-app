@@ -33,6 +33,9 @@ interface ExtendedExpoConfig {
   web: {
     favicon: string;
   };
+  // 許可ダイアログの説明文(Info.plist の Purpose String)の英語版(requirements.md 8・Problem 66-1)
+  // 日本語は development language としてそのまま ios.infoPlist に残し、英語のみ locales で上書きする
+  locales: Record<string, string>;
   plugins: (string | [string, Record<string, unknown>])[];
   extra: {
     eas: {
@@ -89,9 +92,11 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
         'アラーム停止のためのスクワット運動を検知するために、モーションセンサー（加速度センサー）を使用します。例: アラーム鳴動中に体の上下動を計測し、規定回数のスクワット完了を判定してアラームを止めます。',
       // AlarmKit（iOS 26+）でロック画面・マナーモード中もアラームを鳴らす。キーが無いと予約できない（Problem 56）
       NSAlarmKitUsageDescription:
-        '設定した起床時刻に目覚ましアラームを鳴らすために使用します。例: 画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。',
+        '設定した起床時刻に目覚ましアラームを鳴らすために使用します。画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。',
       // オキロヤは独自の暗号化を使わない（requirements.md 8・2026-12-30）
       ITSAppUsesNonExemptEncryption: false,
+      // 許可ダイアログの説明文を日英で出し分けるため(locales)、複数ロケールの文字列リソースの混在を許可する(Problem 66-1)
+      CFBundleAllowMixedLocalizations: true,
     },
   },
   android: {
@@ -112,6 +117,10 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
   },
   web: {
     favicon: './assets/images/okiroya-icon.png',
+  },
+  // 許可ダイアログの説明文の英語版(requirements.md 8・Problem 66-1)。日本語は ios.infoPlist の値をそのまま使う
+  locales: {
+    en: './languages/en.json',
   },
   plugins: [
     'expo-localization',
