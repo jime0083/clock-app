@@ -2090,6 +2090,11 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
   - 出典: 同 swiftinterface、https://developer.apple.com/documentation/alarmkit/alarmmanager/alarmerror/maximumlimitreached
 - (c) alarm.caf を AlertSound.named で鳴らせるか: manual-work Work 9(実機)の結果待ち
 
+### progress 33-1 (c) の結果(2027-01-01 manual-work Work 9・実機)
+- alarm.caf を AlertSound.named で鳴らせる(オキロヤの目覚まし音で鳴る)
+- 画面ロック中・マナーモード ON・集中モード(おやすみモード)ON のどれでも鳴る
+- 停止ボタン・音量ボタン・上スワイプのどれでも、スクワットせずに止まることはない(アプリが開きスクワット画面・予備が鳴り直す)。何もしないと5分で鳴りやむ
+
 ## Problem 57: App Store審査 Guideline 1.1.1 再却下 - 寝坊の自動SNS投稿が「社会的圧力の仕組み」として中傷的と判断 (2026-12-30)
 
 ### 症状
@@ -2279,7 +2284,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
-## Problem 64: Xcode 27.3 でビルドしたアプリが iPhone(新しい iOS)で起動画面から進まない(2026-12-31) [修正済み 2026-12-31・progress 33-0b。実機での起動と Google ログインの戻りは Work 9 で確認]
+## Problem 64: Xcode 27.3 でビルドしたアプリが iPhone(新しい iOS)で起動画面から進まない(2026-12-31) [解決済み 2027-01-01・progress 33-0b。Work 9 で Xcode 27.3 のビルドの実機での起動と Google ログインの戻りを確認]
 
 ### 症状
 - ユーザーが manual-work Work 9 のため Xcode でアプリを iPhone に入れて起動したところ、アイコンの画面から進まない

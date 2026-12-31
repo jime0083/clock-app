@@ -55,12 +55,14 @@ Phase 33: アラーム - AlarmKit(Problem 56)
               (3) Google ログインなどの URL で戻る処理が動く(テストかシミュレータで確認) (4) 型チェック・lint・Jest が通る
     ※完了(2026-12-31): レビューPASS(plugins/withSceneLifecycle.js と assets/ios/SceneDelegate.swift。本物の ios/ を作り直し(控え: scratchpad/ios-backup-2026-12-31)、Xcode 27.3 で iOS 27.3・17.5 のシミュレータで言語選択画面まで起動。SceneDelegate は Compile Sources に登録・二重適用で壊れない・29-2/29-3 の設定も残存。URL で戻る処理は AppDelegate の既存メソッドに渡るコードを確認(実際に Google ログインで戻るかは Work 9 で確認)。tsc OK・lint 61件・Jest 33スイート470件)
 
-[ ] 33-1 AlarmKit の予約の制約の検証  【調査】
+[x] 33-1 AlarmKit の予約の制約の検証  【調査】
     ※開始前確認: manual-work Work 9 の手順1〜3(実機での鳴動の確認)完了
     内容: requirements.md 3-1 の未確認事項を確かめる。(a) 秒を含む時刻の繰り返し予約ができるか(Schedule.relative)、できない場合は日時指定(Schedule.fixed)で
           予備を何回分先に予約するか (b) 同時に予約できる件数の上限 (c) alarm.caf を AlertSound.named で鳴らせるか(Work 9 の結果)。SDK の swiftinterface・
           公式ドキュメント・シミュレータ(iOS 26)で確かめる。出典を記録する
     完了条件: (1) (a)〜(c) の結果と出典を problem.txt Problem 56 に記録 (2) 予約の方式(本体・予備9件をどう予約し、いつ組み直すか)の案をユーザーに提示し承認を得る
+    ※完了(2027-01-01): (a)(b) は Problem 56 に記録済み・方式は 2026-12-31 ユーザー承認。(c) Work 9 で alarm.caf が AlertSound.named で鳴ることを実機で確認
+      (ロック中・マナーモード・集中モードで鳴る。どの止め方でもスクワットせずに止まらない。5分で鳴りやむ)
 
 [x] 33-2 AlarmKit モジュールの本実装  【重】
     ※開始前確認: 33-1 の方式の承認
