@@ -123,7 +123,7 @@ UIは極力変更しない(2026-12-30 ユーザー指示)。新しく足す画�
 | ログイン | 今のまま。**デモログインの隠し操作を削除** | 今のまま | なし |
 | 初回① 起床時刻 | 今のまま | 今のまま | なし |
 | 初回② 曜日 | 今のまま | 今のまま | ① |
-| 初回③ アラームの許可(新規) | iOS 26 以上: 説明「設定した起床時刻に目覚ましアラームを鳴らすために使用します。画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。」/ "Used to ring your wake-up alarm at the time you set. Even while the screen is locked or Silent Mode is on, it plays the alarm sound and shows the alarm on the Lock Screen at the time you set."(許可ダイアログ NSAlarmKitUsageDescription と同じ内容。2026-12-31 決定)と「許可する」。iOS 17〜25: 「マナーモード中はアラームが鳴りません。寝る前にマナーモードを解除してください」と「次へ」 | iOS 26 以上で拒否された場合: 「アラームを鳴らすには許可が必要です」と設定アプリを開くボタン。許可されるまで次へ進めない | ② |
+| 初回③ アラームの許可(新規) | iOS 26 以上: 説明「設定した起床時刻に目覚ましアラームを鳴らすために使用します。画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。」/ "Used to ring your wake-up alarm at the time you set. Even while the screen is locked or Silent Mode is on, it plays the alarm sound and shows the alarm on the Lock Screen at the time you set."(許可ダイアログ NSAlarmKitUsageDescription と同じ内容。2026-12-31 決定)と「許可する」。iOS 17〜25: 「マナーモード中はアラームが鳴りません。寝る前にマナーモードを解除してください」と「次へ」 | iOS 26 以上で拒否された場合: 「アラームを鳴らすには許可が必要です」/ "Permission is required to ring the alarm"(英語は 2026-12-31 決定)と設定アプリを開くボタン。許可されるまで次へ進めない | ② |
 | 初回④ キャリブレーション | 今のまま | 今のまま | ③ |
 | 初回⑤ 課金 | 今の画面構成のまま。「できること」3項目の文言のみ変更: ①スクワット10回を終えるまで鳴り続けるアラームで確実に起床 ②寝坊した日は連携したXに自動投稿(許可した場合のみ)、寝坊していないかをフォロワーがチェック ③スクワット回数・寝坊日数の記録とヘルスケアへの保存 | 今のまま | なし(閉じても次回は課金画面から) |
 | 初回⑥ X連携(変更) | 「Xと連携」ボタン。**スキップ(後で設定する)と戻るは置かない** | 取り消し・失敗: エラーと再試行(今の表示) | なし |

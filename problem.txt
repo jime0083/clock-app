@@ -2306,3 +2306,19 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 - 受け渡し: URL で戻る処理(Google ログインは ExpoAppDelegateSubscriber 経由で ExpoAppDelegate.application(_:open:options:) にしか届かない)は、SceneDelegate の scene(_:openURLContexts:) から AppDelegate の application(_:open:options:) を呼ぶ。ユニバーサルリンクも同様に scene(_:continue:) から渡す。X の認可(ASWebAuthenticationSession)・通知(Notifee/FCM)・AlarmKit の stopIntent は受け渡し不要(コードで確認)
   - 未確認: Google ログインの戻りで GIDSignIn.handle(url) まで届くこと・通知のタップ(シミュレータの操作の制約で未確認。33-0b のあとで確かめる)
 - 比較: Expo SDK 57(ios.enableSceneSupport は 57.0.23 以降)は React Native 0.86.3 が前提で、今の 0.83.2 から上げると expo-* とネイティブのライブラリをほぼすべて確かめ直す必要がある
+
+## Problem 65: アプリを開くたびに AlarmKit の本体のアラームまで取り消して予約し直している(2026-12-31)
+
+### 症状
+- 33-4 のレビューで発見。src/screens/HomeScreen.tsx 103-121行の useEffect が、ホームを開くたび(アプリの起動ごと)に alarmService.scheduleAlarm() を呼び、
+  33-3 の AlarmKit の道筋で本体(scheduleMainAlarm。今の本体を取り消してから予約)と予備を毎回組み直している
+- requirements.md 3-1 は「本体は起床時刻・曜日を変えたときだけ取り消して予約し直す。予備はアプリ起動時などに組み直す」と決めており、食い違っている
+
+### 原因
+- HomeScreen の useEffect は Notifee だけの頃に「起動のたびに通知を予約し直す」目的で作られた。33-3 で scheduleAlarm の中身を AlarmKit に振り分けたとき、起動時の呼び出しを予備だけの組み直しに分けなかった
+
+### 影響
+- 見逃しにはつながらない(取り消しの直後に予約し直すため)。ただし取り消しから予約までの間に失敗すると、33-3 の安全網(Notifee へ切り替え)に頼ることになり、毎朝の本体の予約を無駄に危険にさらす。仕様とも合わない
+
+### 対応
+- progress 33-4b: アプリ起動時(HomeScreen)は、時刻・曜日が前回 AlarmKit に予約したものと同じで本体があれば予備だけを組み直す(33-4 の予備だけの組み直しを使う)。時刻・曜日が変わった・本体が無いときは今までどおり scheduleAlarm
