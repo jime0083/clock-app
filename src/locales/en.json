@@ -24,19 +24,13 @@
     "delete": "Delete",
     "confirm": "Confirm",
     "loading": "Loading...",
-    "uploading": "Uploading...",
     "error": "An error occurred",
-    "retry": "Retry",
     "close": "Close",
     "signInAgain": "Sign In Again",
     "back": "Back"
   },
   "language": {
-    "title": "言語を選択してください",
-    "subtitle": "Please select a language",
-    "placeholder": "Select language",
-    "japanese": "日本語",
-    "english": "English"
+    "title": "言語を選択してください"
   },
   "auth": {
     "tagline1": "Prevent oversleeping with squats",
@@ -48,21 +42,10 @@
   },
   "alarm": {
     "title": "Set your wake-up time",
-    "notificationTitle": "Time to wake up!",
-    "notificationBody": "Do 10 squats to wake yourself up",
     "currentTime": "Current alarm time",
     "changeAlarm": "Change Alarm",
-    "uploadSound": "Upload sound",
     "saveSettings": "Save Settings",
     "selectDays": "Select days",
-    "defaultSound": "Default sound",
-    "customSound": "Custom sound",
-    "soundSettings": "Alarm Sound Settings",
-    "soundDescription": "Default sound will be used if you don't upload a custom sound",
-    "snooze": "Snooze",
-    "dismiss": "Dismiss",
-    "permissionRequired": "Notification permission required",
-    "permissionMessage": "Please allow notifications to set alarms",
     "days": {
       "mon": "Mon",
       "tue": "Tue",
@@ -91,22 +74,16 @@
     "disconnect": "Disconnect",
     "connectionStatus": "Connection Status",
     "connecting": "Connecting...",
-    "disconnecting": "Disconnecting...",
     "connectSuccess": "Connected to X",
-    "connectError": "Failed to connect",
     "disconnectSuccess": "Disconnected from X",
-    "disconnectError": "Failed to disconnect",
     "disconnectConfirm": "Disconnect from X?",
     "disconnectConfirmMessage": "If you disconnect, automatic posting when you oversleep will be disabled",
     "connectedAs": "Connected as @{{username}}"
   },
   "squat": {
     "title": "Squat Test",
-    "instruction": "Do 10 squats",
     "description": "We are measuring your squat form\nHold your phone in your right hand and cross your arms in front of your chest while squatting",
-    "count": "{{count}} times",
-    "remaining": "{{count}} remaining",
-    "complete": "Complete!"
+    "count": "{{count}} times"
   },
   "pay": {
     "tagline1": "Prevent oversleeping with squats",
@@ -140,8 +117,7 @@
     "successTitle": "Wake up success!",
     "successMessage": "Good morning! You woke up successfully! Have a great day!",
     "failureTitle": "Wake up failed",
-    "timeRemaining": "Time remaining",
-    "squatCount": "Squat count"
+    "timeRemaining": "Time remaining"
   },
   "notification": {
     "alarmTitle": "Wake up time!",
@@ -149,15 +125,11 @@
     "squatConfirmed": "Squats confirmed",
     "oversleepPosted": "A post about your oversleep was sent to X"
   },
-  "penalty": {
-    "postText": "I planned to wake up at {time} today, but I overslept.\nI won't oversleep tomorrow.\n#FollowersCheckIfIOverslept\n#SquatAlarmThatWakesYouUp\n#WakeCheckSquat\nOverslept {N} times this month\nOverslept {M} times in total"
-  },
   "weekly": {
     "title": "Weekly Summary",
     "summary": "Last week you woke up successfully {{successCount}} times and did {{squatCount}} squats"
   },
   "plan": {
-    "label": "Current Plan",
     "monthly": "Monthly Plan",
     "yearly": "Yearly Plan",
     "admin": "Admin (Free)",
@@ -174,14 +146,12 @@
     "deleteAccountConfirm": "Are you sure you want to delete your account? This action cannot be undone.",
     "reauthRequiredTitle": "Sign In Again Required",
     "reauthRequiredMessage": "For security, please sign in again to delete your account.",
-    "reauthFailedMessage": "Re-authentication failed. Please try again.",
-    "upgrade": "Unlock all features"
+    "reauthFailedMessage": "Re-authentication failed. Please try again."
   },
   "calibration": {
     "title": "Squat Calibration",
     "subtitle": "Learning your squat pattern",
     "instruction": "Hold your phone in your right hand\nand cross your arms in front of your chest",
-    "ready": "Start when ready",
     "start": "Start",
     "phaseNormal": "Normal Squats",
     "phaseNormalDesc": "Do 5 normal squats at your usual pace",
@@ -192,7 +162,6 @@
     "progress": "{{current}}/{{total}}",
     "detecting": "Detecting...",
     "detected": "Detected!",
-    "nextPhase": "Next Step",
     "complete": "Calibration Complete!",
     "completeDesc": "Squat detection is now configured",
     "finish": "Finish",
@@ -200,42 +169,10 @@
     "holdPosition": "Hold this position"
   },
   "setup": {
-    "title": "Initial Setup",
-    "welcome": "Welcome to WakeCheckSquat",
-    "step": "Step {{current}}/{{total}}",
-    "step1Title": "Set Wake-up Time",
-    "step1Description": "Set the time and days you want to wake up",
-    "step2Title": "Connect with X",
-    "step2Description": "If you oversleep, a post is automatically made on X\nYour followers can check whether you overslept",
-    "step3Title": "Setup Complete!",
-    "step3Description": "You're all set\nStart your early morning life from tomorrow!",
     "next": "Next",
-    "skip": "Skip",
-    "skipForNow": "Set up later",
-    "start": "Start",
-    "connectRequired": "X connection is required",
-    "setWakeUpTime": "Set your wake-up time",
-    "uploadSound": "Upload sound",
-    "saveSettings": "Save Settings",
-    "connectXTitle": "Connect with X",
-    "connectXDescription": "If you oversleep, a post is automatically made on X\nYour followers can check whether you overslept",
-    "calibrationTitle": "Start Squat Calibration",
-    "calibrationDescription": "We'll learn your squat pattern\nHold your phone in your right hand and cross your arms in front of your chest",
-    "startCalibration": "Start Calibration"
+    "setWakeUpTime": "Set your wake-up time"
   },
   "paywall": {
-    "title": "Premium Plan",
-    "subtitle": "Unlock all features for\nthe ultimate wake-up experience",
-    "feature1": "Custom alarm sound settings",
-    "feature2": "Detailed squat statistics",
-    "feature3": "Unlimited history storage",
-    "feature4": "Push notification customization",
-    "bestValue": "Best Value",
-    "annual": "Annual Plan",
-    "monthly": "Monthly Plan",
-    "perYear": "/year",
-    "perMonth": "/month",
-    "save": "Save",
     "subscribe": "Subscribe Now",
     "restore": "Restore Purchases",
     "terms": "Subscription auto-renews. Cancel anytime.",

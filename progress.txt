@@ -70,10 +70,11 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
     完了条件: (1) accountability の語が store-review/ に無い
     ※完了(2027-01-01): impl の報告と差分をメインで確認(該当の1文だけ。後ろの投稿の条件の説明は残す。accountability は0件)
 
-[ ] 27-6c 使われていない文言の削除(Problem 66-3)  【軽】
+[x] 27-6c 使われていない文言の削除(Problem 66-3)  【軽】
     内容: ja.json / en.json から、どの画面・コードからも参照されていないキー(paywall.*・alarm.uploadSound / customSound / soundSettings / soundDescription / snooze・旧い setup.step1Title〜step3Description / welcome / connectXTitle / calibrationTitle / startCalibration など)を、
           grep で参照が無いことを1件ずつ確かめてから消す。ja/en のキーをそろえたままにする
     完了条件: (1) 消したキーが src・App.tsx・functions から参照されていない (2) ja/en のキーが一致 (3) 型チェック・lint・Jest が通る
+    ※完了(2027-01-01): impl の報告と差分をメインで確認(61キーを削除・ja/en とも144キーで一致・組み立てて使う plan.* は残す・tsc OK・lint 61件・Jest 546件)
 
 [ ] 27-6 文言・掲載情報・審査メモの最終確認  【軽】+ okiroya-store-check
     ※開始前確認(追加 2027-01-01): 27-6a・27-6b・27-6c 完了後に再確認

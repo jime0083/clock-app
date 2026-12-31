@@ -24,19 +24,13 @@
     "delete": "削除",
     "confirm": "確認",
     "loading": "読み込み中...",
-    "uploading": "アップロード中...",
     "error": "エラーが発生しました",
-    "retry": "再試行",
     "close": "閉じる",
     "signInAgain": "再度サインイン",
     "back": "戻る"
   },
   "language": {
-    "title": "言語を選択してください",
-    "subtitle": "Please select a language",
-    "placeholder": "言語を選択",
-    "japanese": "日本語",
-    "english": "English"
+    "title": "言語を選択してください"
   },
   "auth": {
     "tagline1": "起きたら即スクワットで二度寝防止",
@@ -48,21 +42,10 @@
   },
   "alarm": {
     "title": "起きる時間を設定してください",
-    "notificationTitle": "起床時間です！",
-    "notificationBody": "スクワットを10回して目を覚ましましょう",
     "currentTime": "現在のアラーム設定時間",
     "changeAlarm": "アラームを変更",
-    "uploadSound": "音源をアップロード",
     "saveSettings": "設定を保存",
     "selectDays": "曜日を選択",
-    "defaultSound": "デフォルト音源",
-    "customSound": "カスタム音源",
-    "soundSettings": "アラーム音設定",
-    "soundDescription": "音源をアップロードしない場合はデフォルトの音源が使用されます",
-    "snooze": "スヌーズ",
-    "dismiss": "解除",
-    "permissionRequired": "通知許可が必要です",
-    "permissionMessage": "アラームを設定するには通知を許可してください",
     "days": {
       "mon": "月",
       "tue": "火",
@@ -91,22 +74,16 @@
     "disconnect": "連携解除",
     "connectionStatus": "連携状態",
     "connecting": "連携中...",
-    "disconnecting": "解除中...",
     "connectSuccess": "Xと連携しました",
-    "connectError": "連携に失敗しました",
     "disconnectSuccess": "連携を解除しました",
-    "disconnectError": "連携解除に失敗しました",
     "disconnectConfirm": "X連携を解除しますか？",
     "disconnectConfirmMessage": "連携を解除すると、寝坊時の自動投稿ができなくなります",
     "connectedAs": "@{{username}} で連携中"
   },
   "squat": {
     "title": "スクワットテスト",
-    "instruction": "10回スクワットをしてください",
     "description": "あなたのスクワットのフォームを計測しています\n右手にスマホを持ち胸の前で腕を組んでスクワットをしてください",
-    "count": "{{count}}回",
-    "remaining": "残り{{count}}回",
-    "complete": "完了!"
+    "count": "{{count}}回"
   },
   "pay": {
     "tagline1": "起きたら即スクワットで二度寝防止",
@@ -140,8 +117,7 @@
     "successTitle": "起床成功!",
     "successMessage": "おはようございます！起床成功です！！今日も1日頑張りましょう！",
     "failureTitle": "起床失敗",
-    "timeRemaining": "残り時間",
-    "squatCount": "スクワット回数"
+    "timeRemaining": "残り時間"
   },
   "notification": {
     "alarmTitle": "起床時間です！",
@@ -149,15 +125,11 @@
     "squatConfirmed": "スクワットを確認できました",
     "oversleepPosted": "寝坊についての投稿をXに送信しました"
   },
-  "penalty": {
-    "postText": "本日{時刻}に起きる予定でしたが寝坊しました\n明日は寝坊しないようにします\n#寝坊してないかフォロワーがチェック\n#スクワットで確実に起きる目覚ましアプリ\n#オキロヤ\n#今月{N}回目の寝坊\n#累計{M}回目の寝坊"
-  },
   "weekly": {
     "title": "先週のふりかえり",
     "summary": "先週は{{successCount}}回起床に成功し{{squatCount}}回スクワットしました"
   },
   "plan": {
-    "label": "現在のプラン",
     "monthly": "月額プラン",
     "yearly": "年額プラン",
     "admin": "管理者（無料）",
@@ -174,14 +146,12 @@
     "deleteAccountConfirm": "本当に退会しますか？この操作は取り消せません。",
     "reauthRequiredTitle": "再ログインが必要です",
     "reauthRequiredMessage": "セキュリティのため、退会には再度のログインが必要です。もう一度サインインしてください。",
-    "reauthFailedMessage": "再ログインに失敗しました。もう一度お試しください。",
-    "upgrade": "すべての機能をアンロック"
+    "reauthFailedMessage": "再ログインに失敗しました。もう一度お試しください。"
   },
   "calibration": {
     "title": "スクワットキャリブレーション",
     "subtitle": "あなたのスクワットを学習します",
     "instruction": "スマホを右手に持ち\n胸の前で腕を組んでください",
-    "ready": "準備ができたら開始",
     "start": "開始",
     "phaseNormal": "通常スクワット",
     "phaseNormalDesc": "普段通りのスクワットを5回行ってください",
@@ -192,7 +162,6 @@
     "progress": "{{current}}/{{total}}",
     "detecting": "検知中...",
     "detected": "検知しました！",
-    "nextPhase": "次のステップへ",
     "complete": "キャリブレーション完了！",
     "completeDesc": "スクワット検知の設定が完了しました",
     "finish": "完了",
@@ -200,42 +169,10 @@
     "holdPosition": "この姿勢をキープしてください"
   },
   "setup": {
-    "title": "初期設定",
-    "welcome": "オキロヤへようこそ",
-    "step": "ステップ {{current}}/{{total}}",
-    "step1Title": "起床時間の設定",
-    "step1Description": "毎日起きたい時間と曜日を設定してください",
-    "step2Title": "X連携",
-    "step2Description": "寝坊するとXに自動投稿され\n寝坊していないかをフォロワーがチェックします",
-    "step3Title": "設定完了！",
-    "step3Description": "準備が整いました\n明日から早起き生活を始めましょう！",
     "next": "次へ",
-    "skip": "スキップ",
-    "skipForNow": "後で設定する",
-    "start": "始める",
-    "connectRequired": "X連携は必須です",
-    "setWakeUpTime": "起きる時間を設定してください",
-    "uploadSound": "音源をアップロード",
-    "saveSettings": "設定を保存",
-    "connectXTitle": "Xと連携してください",
-    "connectXDescription": "寝坊するとXに自動投稿され\n寝坊していないかをフォロワーがチェックします",
-    "calibrationTitle": "スクワットの計測を開始",
-    "calibrationDescription": "あなたのスクワットを学習します\nスマホを右手に持ち胸の前で腕を組んでください",
-    "startCalibration": "計測を開始"
+    "setWakeUpTime": "起きる時間を設定してください"
   },
   "paywall": {
-    "title": "プレミアムプラン",
-    "subtitle": "すべての機能をアンロックして\n最高の目覚め体験を",
-    "feature1": "カスタムアラーム音の設定",
-    "feature2": "詳細なスクワット統計",
-    "feature3": "履歴データの無制限保存",
-    "feature4": "プッシュ通知のカスタマイズ",
-    "bestValue": "お得",
-    "annual": "年額プラン",
-    "monthly": "月額プラン",
-    "perYear": "/年",
-    "perMonth": "/月",
-    "save": "節約",
     "subscribe": "今すぐ購読",
     "restore": "購入を復元",
     "terms": "購読は自動更新されます。キャンセルはいつでも可能です。",
