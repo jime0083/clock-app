@@ -25,6 +25,35 @@ export interface AlarmKitAlarm {
   state: 'scheduled' | 'countdown' | 'paused' | 'alerting' | 'unknown';
 }
 
+/** listAlarms() が返す、本体・予備・その他の区別付きのアラーム */
+export interface AlarmKitAlarmWithKind extends AlarmKitAlarm {
+  kind: 'main' | 'backup' | 'other';
+}
+
+export interface ScheduleMainAlarmOptions {
+  /** 0-23 */
+  hour: number;
+  /** 0-59 */
+  minute: number;
+  /** 0=日曜〜6=土曜（Date.getDay() と同じ）。省略・空配列は毎日 */
+  weekdays?: number[];
+  title: string;
+  /** メインバンドル内の音ファイル名（例: 'alarm.caf'）。省略時はシステムの既定音 */
+  soundName?: string;
+}
+
+export interface ScheduleBackupAlarmsOptions {
+  /** 1件目を鳴らす日時（UNIX ミリ秒。次に鳴る1回分） */
+  baseDate: number;
+  /** 既定 9 */
+  count?: number;
+  /** 既定 30 */
+  intervalSec?: number;
+  title: string;
+  /** メインバンドル内の音ファイル名（例: 'alarm.caf'）。省略時はシステムの既定音 */
+  soundName?: string;
+}
+
 export interface AlarmKitSubscription {
   remove(): void;
 }
@@ -43,6 +72,10 @@ interface OkiroyaAlarmKitNativeModule {
   cancelAlarm(id: string): void;
   cancelAllAlarms(): number;
   getAlarms(): AlarmKitAlarm[];
+  scheduleMainAlarm(options: ScheduleMainAlarmOptions): Promise<string>;
+  scheduleBackupAlarms(options: ScheduleBackupAlarmsOptions): Promise<string[]>;
+  cancelBackupAlarms(): number;
+  listAlarms(): AlarmKitAlarmWithKind[];
   consumeStopEvents(): AlarmStopEvent[];
   addListener(
     eventName: 'onAlarmStopped',
@@ -117,6 +150,26 @@ export const cancelAlarm = (id: string): void => requireModule().cancelAlarm(id)
 export const cancelAllAlarms = (): number => requireModule().cancelAllAlarms();
 
 export const getAlarms = (): AlarmKitAlarm[] => nativeModule?.getAlarms() ?? [];
+
+/**
+ * 本体のアラームを予約する（requirements.md 3-1）。
+ * Schedule.relative（時・分 + 曜日の毎週の繰り返し）で1回予約する。既存の本体があれば取り消してから入れ替える
+ */
+export const scheduleMainAlarm = (options: ScheduleMainAlarmOptions): Promise<string> =>
+  requireModule().scheduleMainAlarm(options);
+
+/**
+ * 予備のアラーム（30秒おき9件）を予約する（requirements.md 3-1）。
+ * 「次に鳴る1回」の分だけ Schedule.fixed（1回限り）で予約する。呼び出すたびに残りの予備を取り消してから予約し直す
+ */
+export const scheduleBackupAlarms = (options: ScheduleBackupAlarmsOptions): Promise<string[]> =>
+  requireModule().scheduleBackupAlarms(options);
+
+/** 予備のアラームだけを一括で取り消す。取り消した件数を返す */
+export const cancelBackupAlarms = (): number => requireModule().cancelBackupAlarms();
+
+/** 予約中・鳴動中の全アラームを、本体・予備・その他の区別付きで返す */
+export const listAlarms = (): AlarmKitAlarmWithKind[] => nativeModule?.listAlarms() ?? [];
 
 export const consumeStopEvents = (): AlarmStopEvent[] => nativeModule?.consumeStopEvents() ?? [];
 

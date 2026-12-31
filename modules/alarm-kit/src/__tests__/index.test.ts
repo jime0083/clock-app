@@ -10,6 +10,10 @@ const mockNative = {
   cancelAlarm: jest.fn(),
   cancelAllAlarms: jest.fn(() => 0),
   getAlarms: jest.fn(() => []),
+  scheduleMainAlarm: jest.fn(),
+  scheduleBackupAlarms: jest.fn(),
+  cancelBackupAlarms: jest.fn(() => 0),
+  listAlarms: jest.fn(() => []),
   consumeStopEvents: jest.fn(() => []),
   addListener: jest.fn(() => ({ remove: jest.fn() })),
 };
@@ -43,9 +47,17 @@ describe('alarm-kit bridge', () => {
       expect(bridge.getAuthorizationState()).toBe('unsupported');
       await expect(bridge.requestAuthorization()).resolves.toBe('unsupported');
       expect(bridge.getAlarms()).toEqual([]);
+      expect(bridge.listAlarms()).toEqual([]);
       expect(bridge.consumeStopEvents()).toEqual([]);
       expect(bridge.addAlarmStopListener(jest.fn())).toBeNull();
       expect(() => bridge.cancelAllAlarms()).toThrow('iOS 26.0+');
+      expect(() => bridge.cancelBackupAlarms()).toThrow('iOS 26.0+');
+      expect(() =>
+        bridge.scheduleMainAlarm({ hour: 7, minute: 0, weekdays: [1, 2, 3, 4, 5], title: 't' })
+      ).toThrow('iOS 26.0+');
+      expect(() =>
+        bridge.scheduleBackupAlarms({ baseDate: Date.now() + 30_000, title: 't' })
+      ).toThrow('iOS 26.0+');
     });
 
     it('does not load the native module on Android', () => {
@@ -63,6 +75,72 @@ describe('alarm-kit bridge', () => {
         'iOS 26.0+'
       );
       expect(mockNative.scheduleAlarm).not.toHaveBeenCalled();
+      expect(() =>
+        bridge.scheduleMainAlarm({ hour: 7, minute: 0, weekdays: [1, 2, 3, 4, 5], title: 't' })
+      ).toThrow('iOS 26.0+');
+      expect(mockNative.scheduleMainAlarm).not.toHaveBeenCalled();
+      expect(() =>
+        bridge.scheduleBackupAlarms({ baseDate: Date.now() + 30_000, title: 't' })
+      ).toThrow('iOS 26.0+');
+      expect(mockNative.scheduleBackupAlarms).not.toHaveBeenCalled();
+      expect(() => bridge.cancelBackupAlarms()).toThrow('iOS 26.0+');
+      expect(mockNative.cancelBackupAlarms).not.toHaveBeenCalled();
+      expect(bridge.listAlarms()).toEqual([]);
+      expect(mockNative.listAlarms).toHaveBeenCalled();
+    });
+  });
+
+  describe('scheduleMainAlarm', () => {
+    it('forwards options to the native module', async () => {
+      const bridge = loadBridge('ios', mockNative);
+      mockNative.scheduleMainAlarm.mockResolvedValueOnce('main-id');
+      const options = {
+        hour: 7,
+        minute: 30,
+        weekdays: [1, 2, 3, 4, 5],
+        title: 'オキロヤ',
+        soundName: 'alarm.caf',
+      };
+
+      await expect(bridge.scheduleMainAlarm(options)).resolves.toBe('main-id');
+      expect(mockNative.scheduleMainAlarm).toHaveBeenCalledWith(options);
+    });
+  });
+
+  describe('scheduleBackupAlarms', () => {
+    it('forwards options to the native module', async () => {
+      const bridge = loadBridge('ios', mockNative);
+      mockNative.scheduleBackupAlarms.mockResolvedValueOnce(['b-0', 'b-1']);
+      const options = {
+        baseDate: 1_000_000,
+        count: 9,
+        intervalSec: 30,
+        title: 'オキロヤ',
+        soundName: 'alarm.caf',
+      };
+
+      await expect(bridge.scheduleBackupAlarms(options)).resolves.toEqual(['b-0', 'b-1']);
+      expect(mockNative.scheduleBackupAlarms).toHaveBeenCalledWith(options);
+    });
+  });
+
+  describe('cancelBackupAlarms', () => {
+    it('forwards the cancelled count from the native module', () => {
+      const bridge = loadBridge('ios', mockNative);
+      mockNative.cancelBackupAlarms.mockReturnValueOnce(9);
+      expect(bridge.cancelBackupAlarms()).toBe(9);
+    });
+  });
+
+  describe('listAlarms', () => {
+    it('forwards the alarm list (with kind) from the native module', () => {
+      const bridge = loadBridge('ios', mockNative);
+      const alarms = [
+        { id: 'm', state: 'scheduled' as const, kind: 'main' as const },
+        { id: 'b', state: 'scheduled' as const, kind: 'backup' as const },
+      ];
+      mockNative.listAlarms.mockReturnValueOnce(alarms as never);
+      expect(bridge.listAlarms()).toEqual(alarms);
     });
   });
 
