@@ -37,63 +37,7 @@
 
 ※ Phase 33(アラーム - AlarmKit)は 2027-01-01 完了し archive.txt へ移動
 
-=====================================
-Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
-=====================================
-※ 27.1〜27.4(2026-07-06 完了分)は archive.txt へ移動
-
-[x] 27-5 見逃しゼロの回帰確認  【普通】
-    内容: Phase 30〜33 の変更後も、スクワット検知の見逃し(accelerometerService)・5分の判定(alarmWindow)・スクワット完了の記録が今までどおりであることを、
-          既存テストの全件実行と不足分のテスト追加で確かめる
-    完了条件: (1) アプリ・functions の Jest が全件通る (2) サービス層のカバレッジ80%以上 (3) 型チェック・lint が通る
-    ※完了(2027-01-01): PASS(テストの追加だけ。既存のテストの書き換えなし。アプリ Jest 546件・functions 39件・src/services のカバレッジ Stmts 93.43% / Branch 83.11% / Funcs 95.56% / Lines 92.57%・
-      tsc OK・lint 61件。firebase.ts は初期化だけで 0%)。見つかった別の問題は Problem 67
-
-[x] 27-5a スクワット完了・寝坊の確定で必ずアラームを止める(Problem 67)  【重】
-    内容: alarmService の recordSquatCompletion / recordAlarmFailure を、Firestore への書き込みの成否・到達(オフラインで Promise が解決しない場合を含む)を待たずに stopAlarm を必ず呼ぶ形にする。
-          書き込みは続けて行い、失敗はログに残す。App.tsx の handleSquatComplete が書き込みを待って止まらないこと(スクワット画面が閉じる)を確かめる
-    完了条件: (1) 書き込みが例外のときも stopAlarm が呼ばれるテスト (2) 書き込みが解決しない(保留のまま)ときも stopAlarm が呼ばれ、recordSquatCompletion が返るテスト
-              (3) 正常時に squatCompletedAt / alarmFailedAt が今までどおり書かれるテスト (4) 型チェック・lint・Jest が通る
-    ※完了(2027-01-01): PASS(tsc OK・lint 61件・Jest 37スイート550件。書き込みを待たずに stopAlarm を必ず呼ぶ。書き込みの拒否は .catch でログ。App.tsx は変更不要。
-      stopAlarm の中の Firestore の読み取り(rescheduleLocalBackup の getDoc)は try/catch 内で、オフラインではキャッシュか拒否で返る想定(実測はしていない))
-
-[x] 27-5b ホームに機内モードの案内を出す(Problem 67)  【普通】+ okiroya-store-check
-    内容: requirements.md 4-2 のホームの行の文言で、マナーモードの案内(SilentModeNoticeCard)と同じ部品・スタイルの案内を、すべての端末のホームに出す。文言は ja/en に足す
-    完了条件: (1) iOS・Android のどちらでも出る (2) マナーモードの案内の出る条件は変わらない (3) 型チェック・lint・Jest が通る (4) okiroya-store-check が PASS
-    ※完了(2027-01-01): PASS(tsc OK・lint 61件・Jest 37スイート550件。SilentModeNoticeCard と同じスタイルの AirplaneModeNoticeCard を全端末のホームに出す(マナーモードの案内の下)。
-      マナーモードの案内は変更なし。okiroya-store-check PASS)
-
-[x] 27-6a 許可ダイアログの説明文の英語版(Problem 66-1)  【普通】
-    内容: requirements.md 8 の表のとおり、Expo の locales(app.config.ts の locales と英語の JSON・ios.infoPlist.CFBundleAllowMixedLocalizations)で Info.plist の4つの説明文に英語版を入れ、
-          AlarmKit の日本語から「例: 」を取る。プラグイン(expo-sensors・react-native-healthkit)に渡している文も同じにそろえる
-    完了条件: (1) prebuild した ios/ の en.lproj(InfoPlist.strings)に英語の4つ・日本語の Info.plist に表どおりの4つ (2) リポジトリ外の複製でシミュレータのビルドが通り起動する
-              (3) 型チェック・lint・Jest が通る
-    ※完了(2027-01-01): PASS(表と一字一句一致を機械で確認。リポジトリ外の複製で prebuild → en.lproj/InfoPlist.strings に英語4つ・Info.plist に日本語4つ・knownRegions に en。
-      シミュレータでビルド・起動。英語の許可ダイアログの画面での確認は本番のログインが要るため省略。tsc OK・lint 61件・Jest 550件)。※ 本物の ios/ は次の prebuild で反映される
-
-[x] 27-6b 審査メモの言い方の修正(Problem 66-2)  【軽】
-    内容: store-review/app-review-notes.md の "optional accountability feature" の文を "As an optional feature, if the user did not finish the squats within 5 minutes (overslept), the app can post a short note to the user's OWN linked X (Twitter) account so that their followers can check whether they overslept." に直す。ほかに accountability の語があればそろえる
-    完了条件: (1) accountability の語が store-review/ に無い
-    ※完了(2027-01-01): impl の報告と差分をメインで確認(該当の1文だけ。後ろの投稿の条件の説明は残す。accountability は0件)
-
-[x] 27-6c 使われていない文言の削除(Problem 66-3)  【軽】
-    内容: ja.json / en.json から、どの画面・コードからも参照されていないキー(paywall.*・alarm.uploadSound / customSound / soundSettings / soundDescription / snooze・旧い setup.step1Title〜step3Description / welcome / connectXTitle / calibrationTitle / startCalibration など)を、
-          grep で参照が無いことを1件ずつ確かめてから消す。ja/en のキーをそろえたままにする
-    完了条件: (1) 消したキーが src・App.tsx・functions から参照されていない (2) ja/en のキーが一致 (3) 型チェック・lint・Jest が通る
-    ※完了(2027-01-01): impl の報告と差分をメインで確認(61キーを削除・ja/en とも144キーで一致・組み立てて使う plan.* は残す・tsc OK・lint 61件・Jest 546件)
-
-[x] 27-6 文言・掲載情報・審査メモの最終確認  【軽】+ okiroya-store-check
-    ※開始前確認(追加 2027-01-01): 27-6a・27-6b・27-6c 完了後に再確認
-    ※開始前確認: 30-9 の下書き完了(Phase 31〜33 で仕様が変わっていれば下書きも直してから)
-    内容: ja/en・投稿文・Purpose String・store-review/ の審査メモと返信文・掲載情報の下書きを okiroya-store-check で全件確認する
-    完了条件: (1) okiroya-store-check が PASS
-    ※完了(2027-01-01): okiroya-store-check PASS(再確認。Problem 66 の3点が直り、全件で罰・恥・圧力の言い方なし・仕様との食い違いなし)
-
-[x] 27-7 実機での確認  【手動】
-    ※開始前確認: manual-work Work 10(本番へのデプロイ)完了
-    ※ manual-work Work 14 で実施。結果を受けて問題があれば problem.txt に記録して修正タスクを追加する
-    完了条件: (1) Work 14 の全項目が合格
-    ※完了(2027-01-01): Work 14 の全項目が合格(ユーザー報告)
+※ Phase 27(テスト)は 2027-01-01 完了し archive.txt へ移動
 
 =====================================
 Phase 28: ビルド・提出 ※ Phase 27 完了後
