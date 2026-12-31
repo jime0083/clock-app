@@ -2307,7 +2307,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
   - 未確認: Google ログインの戻りで GIDSignIn.handle(url) まで届くこと・通知のタップ(シミュレータの操作の制約で未確認。33-0b のあとで確かめる)
 - 比較: Expo SDK 57(ios.enableSceneSupport は 57.0.23 以降)は React Native 0.86.3 が前提で、今の 0.83.2 から上げると expo-* とネイティブのライブラリをほぼすべて確かめ直す必要がある
 
-## Problem 65: アプリを開くたびに AlarmKit の本体のアラームまで取り消して予約し直している(2026-12-31)
+## Problem 65: アプリを開くたびに AlarmKit の本体のアラームまで取り消して予約し直している(2026-12-31) [解決済み 2027-01-01・progress 33-4b]
 
 ### 症状
 - 33-4 のレビューで発見。src/screens/HomeScreen.tsx 103-121行の useEffect が、ホームを開くたび(アプリの起動ごと)に alarmService.scheduleAlarm() を呼び、

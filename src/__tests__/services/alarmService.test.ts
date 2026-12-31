@@ -1,3 +1,13 @@
+const mockAsyncStorageGetItem = jest.fn();
+const mockAsyncStorageSetItem = jest.fn();
+const mockAsyncStorageRemoveItem = jest.fn();
+
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  getItem: (...args: unknown[]) => mockAsyncStorageGetItem(...args),
+  setItem: (...args: unknown[]) => mockAsyncStorageSetItem(...args),
+  removeItem: (...args: unknown[]) => mockAsyncStorageRemoveItem(...args),
+}));
+
 const mockRequestNotificationPermissions = jest.fn();
 const mockScheduleAlarmNotification = jest.fn();
 const mockScheduleAlarmRepeatNotifications = jest.fn();
@@ -96,6 +106,9 @@ describe('alarmService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockAsyncStorageGetItem.mockResolvedValue(null);
+    mockAsyncStorageSetItem.mockResolvedValue(undefined);
+    mockAsyncStorageRemoveItem.mockResolvedValue(undefined);
     mockRequestNotificationPermissions.mockResolvedValue(true);
     mockSetNotificationCategories.mockResolvedValue(undefined);
     mockGetInitialNotification.mockResolvedValue(null);
@@ -381,6 +394,141 @@ describe('alarmService', () => {
       await alarmService.cancelAlarm();
 
       expect(mockCancelAllAlarmNotifications).toHaveBeenCalled();
+    });
+  });
+
+  describe('refreshOnLaunch (起動時の組み直し。progress.txt 33-4b・Problem 65)', () => {
+    beforeEach(() => {
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('authorized');
+    });
+
+    it('reschedules only the AlarmKit backup (not the main alarm) when the time/days match the last scheduled main alarm and it still exists (完了条件1)', async () => {
+      // 前回 AlarmKit の本体を予約したのと同じ時刻・曜日として保存されている
+      mockAsyncStorageGetItem.mockResolvedValue(
+        JSON.stringify({ alarmTime: '07:00', alarmDays: [1, 2] })
+      );
+
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '07:00',
+        alarmDays: [2, 1], // 並び順が違っても同じ曜日の組み合わせとして扱う
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalledTimes(1);
+      expect(mockCancelBackupAlarms).toHaveBeenCalled();
+      expect(mockScheduleAlarmNotification).not.toHaveBeenCalled();
+    });
+
+    it('reschedules the main alarm (full reschedule) when the time/days differ from the last saved schedule (完了条件2)', async () => {
+      mockAsyncStorageGetItem.mockResolvedValue(
+        JSON.stringify({ alarmTime: '07:00', alarmDays: [1] })
+      );
+
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '08:00', // 時刻が変わった
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).toHaveBeenCalledWith(
+        expect.objectContaining({ hour: 8, minute: 0 })
+      );
+      expect(mockScheduleBackupAlarms).toHaveBeenCalled();
+    });
+
+    it('reschedules the main alarm (full reschedule) when no AlarmKit main alarm currently exists, even if the saved time/days match (完了条件2)', async () => {
+      mockAsyncStorageGetItem.mockResolvedValue(
+        JSON.stringify({ alarmTime: '07:00', alarmDays: [1] })
+      );
+      mockListAlarms.mockReturnValue([]); // 本体(kind: 'main')が見つからない
+
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).toHaveBeenCalled();
+      expect(mockCancelBackupAlarms).not.toHaveBeenCalled();
+    });
+
+    it('reschedules the main alarm (full reschedule) when there is no saved last schedule (完了条件2)', async () => {
+      mockAsyncStorageGetItem.mockResolvedValue(null);
+
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).toHaveBeenCalled();
+    });
+
+    it('reschedules the main alarm (full reschedule) when the saved value cannot be parsed (安全側に倒す)', async () => {
+      mockAsyncStorageGetItem.mockResolvedValue('not-json');
+
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).toHaveBeenCalled();
+    });
+
+    it('saves the newly scheduled time/days after a full reschedule, so the next launch can match against it', async () => {
+      mockAsyncStorageGetItem.mockResolvedValue(null);
+
+      await alarmService.refreshOnLaunch({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(mockAsyncStorageSetItem).toHaveBeenCalledWith(
+        expect.any(String),
+        JSON.stringify({ alarmTime: '07:00', alarmDays: [1] })
+      );
+    });
+
+    it('does not touch AlarmKit or AsyncStorage, and always does a full Notifee reschedule, when AlarmKit is unavailable (Notifee 端末の動きは変わらない・完了条件3)', async () => {
+      mockIsAlarmKitAvailable.mockReturnValue(false);
+      mockGetAuthorizationState.mockReturnValue('unsupported');
+
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockAsyncStorageGetItem).not.toHaveBeenCalled();
+      expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
+      expect(mockScheduleAlarmNotification).toHaveBeenCalledWith(
+        '07:00',
+        [1],
+        expect.any(String),
+        expect.any(String)
+      );
+    });
+
+    it('returns false without scheduling anything when alarmTime is empty', async () => {
+      const result = await alarmService.refreshOnLaunch({
+        alarmTime: '',
+        alarmDays: [],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(false);
+      expect(mockScheduleAlarmNotification).not.toHaveBeenCalled();
+      expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
     });
   });
 

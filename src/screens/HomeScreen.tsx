@@ -98,16 +98,22 @@ const HomeScreen: React.FC = () => {
     initializeHealthKit();
   }, []);
 
-  // Re-schedule local alarm notifications when settings exist
+  // Re-schedule local alarm notifications when settings exist.
   // NOTE: alarm service initialization, alarm-triggered callback, and the squat
   // screen are all managed by App.tsx (single source of truth) — see Problem 19
+  //
+  // Uses refreshOnLaunch (not scheduleAlarm) so that opening the app does not
+  // needlessly cancel/re-schedule the AlarmKit main alarm when the alarm
+  // time/days haven't changed since it was last scheduled — only the backup
+  // is re-armed in that case (requirements.md 3-1, progress.txt 33-4b,
+  // Problem 65).
   useEffect(() => {
     const rescheduleAlarm = async () => {
       if (!user?.uid) return;
 
       try {
         if (userData?.settings?.alarmTime && userData?.settings?.alarmDays) {
-          await alarmService.scheduleAlarm({
+          await alarmService.refreshOnLaunch({
             alarmTime: userData.settings.alarmTime,
             alarmDays: userData.settings.alarmDays,
             customAlarmSound: userData.settings.customAlarmSound || null,

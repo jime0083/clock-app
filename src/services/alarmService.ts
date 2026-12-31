@@ -1,4 +1,5 @@
 // NOTE: AppState listener is now managed by App.tsx to avoid dual listener issues
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   requestNotificationPermissions,
   scheduleAlarmNotification,
@@ -32,11 +33,21 @@ import { logger } from '@/utils/logger';
 // バンドルのデフォルト音のみ使用(Notifee のアラーム通知と同じファイル)
 const ALARM_KIT_SOUND_NAME = 'alarm.caf';
 
+// 前回 AlarmKit の本体(kind: 'main')を予約したときの起床時刻・曜日を端末内
+// (AsyncStorage)に保存するキー(progress.txt 33-4b)。アプリ起動時に、今回の
+// 設定と同じかどうかを見て、本体ごと組み直すか予備だけ組み直すかを決める
+const ALARM_KIT_LAST_MAIN_SCHEDULE_KEY = 'alarm_kit_last_main_schedule';
+
 // Types
 export interface AlarmConfig {
   alarmTime: string; // "HH:mm" format
   alarmDays: number[]; // 0-6 (0 = Sunday)
   customAlarmSound: string | null;
+}
+
+interface AlarmKitMainSchedule {
+  alarmTime: string;
+  alarmDays: number[];
 }
 
 export type AlarmCallback = () => void;
@@ -272,6 +283,9 @@ class AlarmService {
         // (requirements.md 3-1)、本体・リングフィラー・再通知・オフラインの
         // バックアップを一括で取り消す
         await cancelAllAlarmNotifications();
+        // 次回のアプリ起動時に「時刻・曜日が変わっていないか」を比べられる
+        // よう、今回本体を予約した時刻・曜日を端末内に保存する(progress.txt 33-4b)
+        await this.saveLastAlarmKitMainSchedule(config.alarmTime, config.alarmDays);
         return true;
       } catch (error) {
         console.error(
@@ -281,11 +295,13 @@ class AlarmService {
         // 失敗した回に本体・予備の一部だけが予約されている可能性があるため、
         // Notifee にフォールバックする前に取り消しておく
         this.cancelAlarmKitAlarmsIfPresent();
+        await this.clearLastAlarmKitMainSchedule();
       }
     } else {
       // iOS 17〜25、または iOS 26以上で未許可。AlarmKit 側に前回分の予約が
       // 残っていれば(例: あとから許可を外された場合)取り消す
       this.cancelAlarmKitAlarmsIfPresent();
+      await this.clearLastAlarmKitMainSchedule();
     }
 
     try {
@@ -460,6 +476,116 @@ class AlarmService {
       console.error('[Alarm] Error checking for an existing AlarmKit main alarm:', error);
       return false;
     }
+  }
+
+  /**
+   * Re-schedule the alarm when the app launches (requirements.md 3-1,
+   * progress.txt 33-4b)。
+   *
+   * AlarmKit を使う端末で、前回本体(kind: 'main')を予約したときの起床
+   * 時刻・曜日が今回と同じで、かつ本体がまだ残っていれば、予備
+   * (30秒おき9件)だけを組み直す(無駄な本体の取り消し・再予約を避ける)。
+   * 時刻・曜日が変わった、本体が無い、保存した前回値が無い/読めない
+   * ときは、今までどおり this.scheduleAlarm() で本体ごと組み直す(失敗
+   * すれば Notifee にフォールバックする33-3の安全網に乗る。見逃しゼロ)。
+   */
+  async refreshOnLaunch(config: AlarmConfig): Promise<boolean> {
+    if (!config.alarmTime) {
+      return false;
+    }
+
+    if (shouldUseAlarmKit(isAlarmKitAvailable(), getAuthorizationState())) {
+      const lastSchedule = await this.getLastAlarmKitMainSchedule();
+      if (
+        lastSchedule &&
+        this.alarmKitScheduleMatches(lastSchedule, config.alarmTime, config.alarmDays) &&
+        this.hasAlarmKitMainAlarm()
+      ) {
+        await this.rescheduleAlarmKitBackupOnly(
+          config.alarmTime,
+          config.alarmDays,
+          config.customAlarmSound
+        );
+        return true;
+      }
+    }
+
+    return this.scheduleAlarm(config);
+  }
+
+  /**
+   * 今回 AlarmKit の本体を予約した起床時刻・曜日を端末内(AsyncStorage)に
+   * 保存する。保存に失敗しても、次回起動時は「前回値が読めない」扱いで
+   * 本体ごと組み直す安全側に倒れるだけなので、ログのみに留める
+   */
+  private async saveLastAlarmKitMainSchedule(
+    alarmTime: string,
+    alarmDays: number[]
+  ): Promise<void> {
+    try {
+      const value: AlarmKitMainSchedule = { alarmTime, alarmDays };
+      await AsyncStorage.setItem(ALARM_KIT_LAST_MAIN_SCHEDULE_KEY, JSON.stringify(value));
+    } catch (error) {
+      console.error('[Alarm] Error saving the last AlarmKit main schedule:', error);
+    }
+  }
+
+  /**
+   * 保存した前回の AlarmKit 本体の予約値を消す(Notifee に切り替えたとき・
+   * AlarmKit の予約を取り消したとき)。失敗してもログのみに留める
+   */
+  private async clearLastAlarmKitMainSchedule(): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(ALARM_KIT_LAST_MAIN_SCHEDULE_KEY);
+    } catch (error) {
+      console.error('[Alarm] Error clearing the last AlarmKit main schedule:', error);
+    }
+  }
+
+  /**
+   * 保存した前回の AlarmKit 本体の予約値を読む。無い・壊れている・読み
+   * 出しに失敗したときは null(=前回値が無い/読めない扱い。安全側に倒れて
+   * 呼び出し元は本体ごと組み直す)
+   */
+  private async getLastAlarmKitMainSchedule(): Promise<AlarmKitMainSchedule | null> {
+    try {
+      const raw = await AsyncStorage.getItem(ALARM_KIT_LAST_MAIN_SCHEDULE_KEY);
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw);
+      if (
+        typeof parsed?.alarmTime === 'string' &&
+        Array.isArray(parsed?.alarmDays) &&
+        parsed.alarmDays.every((day: unknown) => typeof day === 'number')
+      ) {
+        return { alarmTime: parsed.alarmTime, alarmDays: parsed.alarmDays };
+      }
+      return null;
+    } catch (error) {
+      console.error('[Alarm] Error reading the last AlarmKit main schedule:', error);
+      return null;
+    }
+  }
+
+  /**
+   * 保存した前回の予約値と今回の設定の時刻・曜日が同じかを比べる
+   * (曜日の並び順の違いは無視する)
+   */
+  private alarmKitScheduleMatches(
+    saved: AlarmKitMainSchedule,
+    alarmTime: string,
+    alarmDays: number[]
+  ): boolean {
+    if (saved.alarmTime !== alarmTime) {
+      return false;
+    }
+    const sortedSaved = [...saved.alarmDays].sort((a, b) => a - b);
+    const sortedCurrent = [...alarmDays].sort((a, b) => a - b);
+    if (sortedSaved.length !== sortedCurrent.length) {
+      return false;
+    }
+    return sortedSaved.every((day, index) => day === sortedCurrent[index]);
   }
 
   /**
