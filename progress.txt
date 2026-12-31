@@ -68,10 +68,11 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
     内容: ja/en・投稿文・Purpose String・store-review/ の審査メモと返信文・掲載情報の下書きを okiroya-store-check で全件確認する
     完了条件: (1) okiroya-store-check が PASS
 
-[ ] 27-7 実機での確認  【手動】
+[x] 27-7 実機での確認  【手動】
     ※開始前確認: manual-work Work 10(本番へのデプロイ)完了
     ※ manual-work Work 14 で実施。結果を受けて問題があれば problem.txt に記録して修正タスクを追加する
     完了条件: (1) Work 14 の全項目が合格
+    ※完了(2027-01-01): Work 14 の全項目が合格(ユーザー報告)
 
 =====================================
 Phase 28: ビルド・提出 ※ Phase 27 完了後
