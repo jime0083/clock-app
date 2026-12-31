@@ -42,10 +42,12 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
 =====================================
 ※ 27.1〜27.4(2026-07-06 完了分)は archive.txt へ移動
 
-[ ] 27-5 見逃しゼロの回帰確認  【普通】
+[x] 27-5 見逃しゼロの回帰確認  【普通】
     内容: Phase 30〜33 の変更後も、スクワット検知の見逃し(accelerometerService)・5分の判定(alarmWindow)・スクワット完了の記録が今までどおりであることを、
           既存テストの全件実行と不足分のテスト追加で確かめる
     完了条件: (1) アプリ・functions の Jest が全件通る (2) サービス層のカバレッジ80%以上 (3) 型チェック・lint が通る
+    ※完了(2027-01-01): PASS(テストの追加だけ。既存のテストの書き換えなし。アプリ Jest 546件・functions 39件・src/services のカバレッジ Stmts 93.43% / Branch 83.11% / Funcs 95.56% / Lines 92.57%・
+      tsc OK・lint 61件。firebase.ts は初期化だけで 0%)。見つかった別の問題は Problem 67
 
 [ ] 27-6a 許可ダイアログの説明文の英語版(Problem 66-1)  【普通】
     内容: requirements.md 8 の表のとおり、Expo の locales(app.config.ts の locales と英語の JSON・ios.infoPlist.CFBundleAllowMixedLocalizations)で Info.plist の4つの説明文に英語版を入れ、

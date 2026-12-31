@@ -726,6 +726,83 @@ describe('alarmService', () => {
 
       expect(localUpdateUserDocument).not.toHaveBeenCalled();
     });
+
+    it('does not throw when the Firestore write fails (error is logged, not surfaced)', async () => {
+      mockUpdateUserDocument.mockRejectedValueOnce(new Error('firestore write failed'));
+
+      await expect(alarmService.recordSquatCompletion()).resolves.toBeUndefined();
+    });
+  });
+
+  describe('recordAlarmFailure (寝坊の記録。requirements.md 3-3)', () => {
+    it('records alarmFailedAt on the user document and stops the alarm', async () => {
+      await alarmService.recordAlarmFailure();
+
+      expect(mockUpdateUserDocument).toHaveBeenCalledWith(
+        uid,
+        expect.objectContaining({ alarmFailedAt: expect.anything() })
+      );
+      expect(mockStopAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('idle');
+    });
+
+    it('cancels and reschedules only the AlarmKit backup alarms when AlarmKit is in use (本体は無駄に組み直さない)', async () => {
+      const MONDAY = new Date(2026, 6, 6).getDay();
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('authorized');
+      mockGetUserDocument.mockResolvedValue({
+        settings: { alarmTime: '07:00', alarmDays: [MONDAY], customAlarmSound: null },
+      });
+      jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 6, 6, 7, 2, 0, 0).getTime());
+
+      await alarmService.recordAlarmFailure();
+
+      expect(mockCancelBackupAlarms).toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalled();
+      expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
+
+      jest.restoreAllMocks();
+    });
+
+    it('does not record a failure when there is no current userId', async () => {
+      jest.resetModules();
+      jest.doMock('../../services/notificationService', () => ({
+        requestNotificationPermissions: jest.fn().mockResolvedValue(true),
+        scheduleAlarmNotification: jest.fn(),
+        scheduleAlarmRepeatNotifications: jest.fn(),
+        cancelAlarmRepeatNotifications: jest.fn(),
+        cancelAllAlarmNotifications: jest.fn(),
+        dismissAllNotifications: jest.fn(),
+        setForegroundEventHandler: jest.fn(),
+        getInitialNotification: jest.fn().mockResolvedValue(null),
+        setNotificationCategories: jest.fn(),
+      }));
+      jest.doMock('../../services/audioService', () => ({
+        audioService: {
+          playAlarmSound: jest.fn(),
+          stopAlarmSound: jest.fn(),
+          getIsPlaying: jest.fn(),
+        },
+      }));
+      const localUpdateUserDocument = jest.fn();
+      jest.doMock('../../services/userService', () => ({
+        getUserDocument: jest.fn(),
+        updateUserDocument: localUpdateUserDocument,
+      }));
+      jest.doMock('../../services/firebase', () => ({ db: {} }));
+      jest.doMock('@/locales', () => ({ __esModule: true, default: { t: (k: string) => k } }));
+
+      const { alarmService: freshAlarmService } = require('../../services/alarmService');
+      await freshAlarmService.recordAlarmFailure();
+
+      expect(localUpdateUserDocument).not.toHaveBeenCalled();
+    });
+
+    it('does not throw when the Firestore write fails (error is logged, not surfaced)', async () => {
+      mockUpdateUserDocument.mockRejectedValueOnce(new Error('firestore write failed'));
+
+      await expect(alarmService.recordAlarmFailure()).resolves.toBeUndefined();
+    });
   });
 
   describe('snoozeAlarm', () => {
@@ -780,6 +857,47 @@ describe('alarmService', () => {
         expect.any(String),
         expect.any(String)
       );
+    });
+
+    it('still plays the alarm sound when reading the user document (custom sound) fails (見逃しゼロ)', async () => {
+      mockGetUserDocument.mockRejectedValueOnce(new Error('firestore read failed'));
+
+      await alarmService.triggerAlarmFromFCM();
+
+      expect(mockPlayAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('ringing');
+    });
+  });
+
+  describe('AlarmKit main-alarm existence check safety net (listAlarms failure・見逃しゼロ)', () => {
+    const MONDAY = new Date(2026, 6, 6).getDay();
+    const mondayAt = (h: number, m: number, s = 0) => new Date(2026, 6, 6, h, m, s, 0).getTime();
+
+    beforeEach(() => {
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('authorized');
+      mockGetUserDocument.mockResolvedValue({
+        settings: { alarmTime: '07:00', alarmDays: [MONDAY], customAlarmSound: null },
+      });
+      jest.spyOn(Date, 'now').mockReturnValue(mondayAt(7, 2));
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('falls back to a full reschedule when listAlarms() itself throws, instead of assuming the main alarm exists', async () => {
+      mockListAlarms.mockImplementation(() => {
+        throw new Error('listAlarms bridge error');
+      });
+
+      await alarmService.stopAlarm();
+
+      // Safe-side fallback: treat "unknown" as "no main alarm" and reschedule everything,
+      // rather than skipping the backup reschedule and leaving nothing scheduled.
+      expect(mockScheduleMainAlarm).toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalled();
+      expect(mockCancelBackupAlarms).not.toHaveBeenCalled();
     });
   });
 

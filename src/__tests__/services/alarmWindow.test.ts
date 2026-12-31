@@ -210,4 +210,17 @@ describe('extractAlarmWindowState', () => {
       alarmFailedAt: null,
     });
   });
+
+  it('treats an unparsable timestamp value as null rather than NaN (safe default)', () => {
+    const result = extractAlarmWindowState({
+      settings: { alarmTime: '07:00', alarmDays: [] },
+      lastAlarmSentAt: 'not-a-date',
+      squatCompletedAt: undefined,
+      alarmFailedAt: undefined,
+    });
+
+    expect(result.lastAlarmSentAt).toBeNull();
+    // A null (not NaN) lastAlarmSentAt must not spuriously open or poison the window
+    expect(evaluateAlarmWindow(result, at(7, 3))).toBe(true); // still opens via the schedule
+  });
 });
