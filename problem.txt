@@ -2024,7 +2024,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 ※ Apple指摘「without an opt-out」対応のため、同意(オプトイン)に加え設定でのオプトアウトも要検討（実装前にユーザー確認）
 ※ 英語版投稿文・英語マーケティング文言、アプリ名/ハッシュタグの "Shame" 残存リスクは別途確認
 
-## Problem 56: ロック画面・マナーモード中にアラームを確実に鳴らす手段がない（Critical Alerts却下の代替としてAlarmKitを調査）(2026-10-11)
+## Problem 56: ロック画面・マナーモード中にアラームを確実に鳴らす手段がない（Critical Alerts却下の代替としてAlarmKitを調査）(2026-10-11) [解決済み 2027-01-01・Phase 33(iOS 26 以上は AlarmKit。Work 9 で実機確認)]
 
 ### 症状
 - ロック画面・マナーモード・集中モード中に、アラームが「通知音（Notifeeのローカル通知・timeSensitive）」としてしか鳴らない

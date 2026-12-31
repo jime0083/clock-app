@@ -2880,3 +2880,100 @@ Phase 32: 課金切れ(Problem 57)
               (2) 確認が終わったら isLoading が false になり isSubscribed が結果どおりになるテスト (3) 型チェック・lint・Jest が通る
     ※完了(2026-12-31): レビューPASS(ログイン済みの分岐の最初で setIsLoading(true)。古い実行が新しい結果を上書きしないよう isCancelled で未ログイン分岐の値の書き換えと最後の false をスキップ。本物の SubscriptionProvider で中間状態を確かめるテスト2件。tsc OK・lint 61件・Jest 31スイート464件)
 
+=====================================
+Phase 33: アラーム - AlarmKit(Problem 56)
+=====================================
+
+[x] 33-0a シーンのライフサイクルへの対応方法の検証(Problem 64)  【調査】
+    内容: Expo SDK 55 のまま UIKit のシーンのライフサイクルに対応する方法を、リポジトリの外の複製と iOS 27.3 のシミュレータで確かめる。
+          (1) 今のまま Xcode 27.3 でビルドすると iOS 27.3 のシミュレータで起動しないことを再現 (2) config plugin で UIApplicationSceneManifest と SceneDelegate(UIWindow を作り reactNativeFactory で起動)を足す方法で起動するか
+          (3) AppDelegate に届いていた処理(URL で戻ってくる処理: Google ログイン・Linking、ユニバーサルリンク、通知など)のうち、SceneDelegate への受け渡しが必要なものを洗い出して確かめる
+          (4) 比較として Expo SDK 57 以降に上げる場合の影響の大きさ(React Native の版・ライブラリの更新)を調べる
+    完了条件: (1) 再現の結果 (2) 自前の対応で起動したか(スクリーンショット)と必要な変更の一覧 (3) 受け渡しが必要な処理の一覧と確かめ方 (4) SDK を上げる場合の影響 を problem.txt Problem 64 に記録し、方法の案をユーザーに提示する
+          (5) リポジトリに変更が無い
+    ※完了(2026-12-31): 再現・自前の SceneDelegate で iOS 27.3 の起動を確認・受け渡しの洗い出し・SDK 57 の影響を problem.txt Problem 64 に記録。ユーザー決定(2026-12-31): Expo SDK 55 のまま自前で足す・本物の ios/ は今すぐ作り直してよい
+
+[x] 33-0b シーンのライフサイクルへの対応(Problem 64)  【重】
+    ※開始前確認: 33-0a の方法の承認(2026-12-31 承認済み。ios/ の作り直しも今すぐでよいとユーザー決定)
+    内容: 33-0a で決めた方法で、Xcode 27.3 でビルドしたアプリが iOS 27 で起動するようにする(config plugin で自動化し、prebuild で作り直しても入る形)
+    完了条件: (1) Xcode 27.3 でビルドし iOS 27.3 のシミュレータで起動する(スクリーンショット) (2) iOS 17/18 のシミュレータでも起動する
+              (3) Google ログインなどの URL で戻る処理が動く(テストかシミュレータで確認) (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): レビューPASS(plugins/withSceneLifecycle.js と assets/ios/SceneDelegate.swift。本物の ios/ を作り直し(控え: scratchpad/ios-backup-2026-12-31)、Xcode 27.3 で iOS 27.3・17.5 のシミュレータで言語選択画面まで起動。SceneDelegate は Compile Sources に登録・二重適用で壊れない・29-2/29-3 の設定も残存。URL で戻る処理は AppDelegate の既存メソッドに渡るコードを確認(実際に Google ログインで戻るかは Work 9 で確認)。tsc OK・lint 61件・Jest 33スイート470件)
+
+[x] 33-1 AlarmKit の予約の制約の検証  【調査】
+    ※開始前確認: manual-work Work 9 の手順1〜3(実機での鳴動の確認)完了
+    内容: requirements.md 3-1 の未確認事項を確かめる。(a) 秒を含む時刻の繰り返し予約ができるか(Schedule.relative)、できない場合は日時指定(Schedule.fixed)で
+          予備を何回分先に予約するか (b) 同時に予約できる件数の上限 (c) alarm.caf を AlertSound.named で鳴らせるか(Work 9 の結果)。SDK の swiftinterface・
+          公式ドキュメント・シミュレータ(iOS 26)で確かめる。出典を記録する
+    完了条件: (1) (a)〜(c) の結果と出典を problem.txt Problem 56 に記録 (2) 予約の方式(本体・予備9件をどう予約し、いつ組み直すか)の案をユーザーに提示し承認を得る
+    ※完了(2027-01-01): (a)(b) は Problem 56 に記録済み・方式は 2026-12-31 ユーザー承認。(c) Work 9 で alarm.caf が AlertSound.named で鳴ることを実機で確認
+      (ロック中・マナーモード・集中モードで鳴る。どの止め方でもスクワットせずに止まらない。5分で鳴りやむ)
+
+[x] 33-2 AlarmKit モジュールの本実装  【重】
+    ※開始前確認: 33-1 の方式の承認
+    内容: modules/alarm-kit の試作を本実装にする: 許可の状態の取得・許可の要求・本体と予備(30秒おき9件)の予約・一括取り消し・stopIntent でアプリを開く・
+          状態の変化の通知。iOS 26 未満では何もしない(isAvailable=false)。JS の型とテストを更新する
+    完了条件: (1) JS ブリッジのテストが通る (2) iOS 26 未満で全関数が安全に何もしないテスト (3) シミュレータ(iOS 26)でビルドが通り起動する
+              (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): PASS(tsc OK・lint 61件で増加なし・Jest 全件 PASS・リポジトリ外の複製で Xcode 27.3 / iOS 26.5 シミュレータのビルドと起動を確認。
+      書き込み系は iOS 26 未満で例外を投げる(試作と同じ規約。呼び出し側 33-3 が shouldUseAlarmKit で守る)。
+      申し送り: 予約し直しは「取り消し→予約」の順のため、予約が失敗するとその種類のアラームが0件になる → 33-3 で失敗時に Notifee へ切り替えるので見逃しにはならない)
+
+[x] 33-3 iOS で鳴らし方を振り分ける  【重】
+    ※開始前確認: 33-2 完了
+    内容: alarmService / notificationService で、iOS 26 以上かつ AlarmKit 許可済みなら AlarmKit で本体+予備を予約し Notifee のアラーム通知は予約しない。
+          それ以外(iOS 17〜25・許可なし)は今の Notifee の予約。アラーム設定の変更・アプリ起動時に組み直す
+    完了条件: (1) 26以上・許可ありで AlarmKit だけが予約されるテスト (2) 26未満で Notifee だけが予約されるテスト
+              (3) 26以上・許可なしで Notifee に切り替わるテスト (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): PASS(tsc OK・33-3 の範囲に lint の新しい指摘なし・Jest 全件 PASS。AlarmKit の予約・Notifee の取り消しのどれが失敗しても
+      AlarmKit を後始末して Notifee に切り替えるテストを確認(レビューで1件追加)。予約の入口は scheduleAlarm だけ(SetupScreen・HomeScreen・stopAlarm))
+
+[x] 33-4 スクワットが終わったら予備を取り消す  【重】
+    ※開始前確認: 33-3 完了
+    内容: スクワット完了(recordSquatCompletion)で、その回の AlarmKit の予備を一括で取り消し、次回分を組み直す。stopIntent でアプリが開いたら
+          スクワット画面になること(今の alarmWindow の判定)を確かめる。スクワット検知の判定には触れない
+    完了条件: (1) スクワット完了で予備の取り消しと次回分の予約が呼ばれるテスト (2) 5分を過ぎた後は予備が残らないテスト
+              (3) stopIntent で開いたときにスクワット画面になる判定のテスト (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): PASS(2回目。tsc OK・lint 61件・Jest 36スイート530件。スクワット完了・寝坊確定・確認で予備だけを取り消して次の回を予約し、本体は触らない。
+      本体が無い・listAlarms の失敗・予備の予約の失敗のときは scheduleAlarm で本体ごと組み直す(さらに失敗すれば Notifee)。stopIntent は既存の alarmWindow の判定で足りる)
+
+[x] 33-4b アプリ起動時は本体を予約し直さない(Problem 65)  【重】
+    ※開始前確認: 33-4 完了
+    内容: HomeScreen の起動時の予約で、時刻・曜日が前回 AlarmKit に予約したものと同じで本体(listAlarms の kind: 'main')があれば、予備だけを組み直す(33-4 の予備だけの組み直しを使う)。
+          時刻・曜日が変わった・本体が無い・確かめられないときは今までどおり scheduleAlarm(本体ごと。失敗時は Notifee)。前回の予約の時刻・曜日の保存場所は端末内(AsyncStorage 等)
+    完了条件: (1) 時刻・曜日が同じで本体があるとき scheduleMainAlarm が呼ばれないテスト (2) 時刻・曜日が変わったとき・本体が無いときは本体ごと組み直すテスト
+              (3) Notifee の端末の動きが変わらないテスト (4) 型チェック・lint・Jest が通る
+    ※完了(2027-01-01): PASS(tsc OK・lint 61件・Jest 36スイート538件。起動時は refreshOnLaunch: 保存した時刻・曜日の一致・本体の存在(listAlarms)が
+      そろったときだけ予備だけを組み直し、それ以外は scheduleAlarm。保存の失敗は予約に影響しない。設定変更時は scheduleAlarm のまま)
+
+[x] 33-5 AlarmKit 許可の案内画面(初回設定のあとにオフにされた場合)  【普通】
+    ※開始前確認: 33-3 完了
+    内容: requirements.md 3-2・4-2。iOS 26 以上で許可がオフなら、起動時・復帰時に「アラームの許可が必要です」と設定アプリを開くボタンだけの画面を出し、
+          許可されたらホームへ戻る(その間は 33-3 により Notifee で鳴る)。今の画面の部品・スタイルを使う(frontend-design スキル使用)
+    完了条件: (1) 許可オフで案内画面だけが出る (2) 許可後の復帰でホームへ戻る (3) iOS 26 未満では出ない
+              (4) iPhone SE 幅でボタンが隠れない(スクリーンショット) (5) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): PASS(tsc OK・lint 61件・Jest 35スイート504件。優先度は 鳴動中 → 課金切れ → 案内画面 → ホーム、初回設定前は出さない。
+      起動時・復帰時・初回設定の完了直後に許可を取り直す。SE 幅はコードの根拠(ScrollView 内の幅100%のボタン)。画面での確認は Work 14 の項目4)
+
+[x] 33-6 初回③ アラームの許可/マナーモードの案内  【普通】+ okiroya-store-check
+    ※開始前確認: 31-1・33-2 完了
+    内容: requirements.md 4-2 の初回③ を ② と ④ の間に差し込む。iOS 26 以上: 説明と「許可する」、拒否時は設定アプリへの案内で許可されるまで進めない。
+          iOS 17〜25: マナーモードの案内と「次へ」。今の setup の部品・スタイルを使う
+    完了条件: (1) iOS 26 以上で許可するまで ④ へ進めない (2) iOS 17〜25 で案内と「次へ」が出る (3) 戻るで ② へ
+              (4) 型チェック・lint・Jest が通る (5) okiroya-store-check が PASS
+    ※完了(2026-12-31): PASS(tsc OK・lint 61件・Jest 36スイート530件。② の次に ③ を差し込み、③ を飛ばす道筋なし。iOS 26 以上は許可まで ④ へ進めない
+      (拒否・許可の要求の例外は設定アプリへの案内。'unsupported' の異常時は Notifee で鳴るため iOS 17〜25 と同じ案内と「次へ」)。戻るで ②。
+      okiroya-store-check PASS(英語の拒否の文は 2026-12-31 ユーザー決定))
+
+[x] 33-7a ホームのマナーモードの案内(iOS 17〜25)  【軽】+ okiroya-store-check
+    内容: iOS 17〜25 の端末だけ、ホームに「マナーモード中はアラームが鳴りません」の1行を今のカードのスタイルで出す(2026-12-31 に 33-7 から分割。Work 9 と並行して進めるため)
+    完了条件: (1) iOS 17〜25 だけ案内が出るテスト (2) 型チェック・lint・Jest が通る (3) okiroya-store-check が PASS
+    ※完了(2026-12-31): 【軽】メインが差分とテストを確認・okiroya-store-check PASS(SilentModeNoticeCard を AlarmCard の直後に追加。判定は isAlarmKitAvailable と Platform.OS で行う純粋関数 shouldShowSilentModeNotice。既存のカードのスタイルを流用。文言 home.silentModeNotice は初回③と同じ。tsc OK・lint 61件・Jest 33スイート470件)
+
+[x] 33-7b 試作パネルの削除  【軽】
+    ※開始前確認: manual-work Work 9 完了(Work 9 で試作パネルを使うため)
+    内容: 開発用の試作パネル(src/components/dev/AlarmKitPocPanel.tsx と HomeScreen の表示)を削除する
+    完了条件: (1) AlarmKitPocPanel の参照が無い (2) 型チェック・lint・Jest が通る
+    ※完了(2027-01-01): impl の報告と差分をメインで確認(AlarmKitPocPanel.tsx の削除と HomeScreen の import・表示の削除のみ。参照なし・tsc OK・lint 61件・Jest 538件)。
+      アプリから使われなくなった modules/alarm-kit の試作の関数: scheduleAlarmWithBackups・getAlarms・consumeStopEvents・addAlarmStopListener(残しておく)
+    ※ Phase 33 完了(2027-01-01)
