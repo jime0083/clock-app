@@ -15,11 +15,12 @@ Work 9: AlarmKit の実機での鳴動の確認(Problem 56)
 ※ 旧 Work 9 を引き継ぎ。ロック画面・マナーモード・集中モードでの鳴動は実機でしか確かめられない。iOS 26 以上の iPhone が必要
 ※ 試作パネル(開発ビルドのホーム画面の「AlarmKit 試作」)から操作する。試作パネルは progress 33-7b で削除するため、それより前に行う
 内容:
-  1. Mac と iPhone をケーブルでつなぐ。ターミナルでプロジェクトのフォルダに移動して `npx expo start` で Metro を起動したまま、**Xcode 26.5(/Applications/Xcode.app)** で ios/app.xcworkspace を開き、
-     (Xcode 27.3 でビルドすると起動画面から進まない。Problem 64)
+  1. Mac と iPhone をケーブルでつなぐ。ターミナルでプロジェクトのフォルダに移動して `npx expo start` で Metro を起動したまま、Xcode 27.3 で ios/app.xcworkspace を開き、
+     (2026-12-31 progress 33-0b でシーン対応済み。Xcode 26.5 でもビルドできる)
      上部の実行先を自分の iPhone にして Run(▶)を押す(スキームの Build Configuration は Debug。アプリは本番の Firebase につながり、エミュレータにはつながない)
      ※ ios/ を作り直した後の初回は、Xcode で app ターゲット → Signing & Capabilities → Team に GK79P6R4DF のチームを選ぶ(作り直しで消えるため。2026-12-30 ユーザー決定で自動化しない)
-  2. ログイン → ホームの試作パネルで「許可を求める」→ 許可ダイアログの文言(NSAlarmKitUsageDescription)が表示されることを確認
+  2. Google でログインする(ログイン後にアプリへ戻れれば、シーン対応後の URL で戻る処理の確認になる。Problem 64)
+     → ホームの試作パネルで「許可を求める」→ 許可ダイアログの文言(NSAlarmKitUsageDescription)が表示されることを確認
   3. 試作パネルで1〜2分後のアラームを予約し、次の3つの状態でそれぞれ鳴るかと音(alarm.caf かシステムの既定音か)を記録:
      (a) 画面ロック中 (b) マナーモード ON (c) 集中モード ON
   4. 鳴り続ける長さ(停止するまで鳴るか、一定時間で止まるか)を記録
@@ -75,7 +76,7 @@ Work 13: ビルドのアップロードと審査への提出
 [ ] 状態: 未着手
 ※ 実機テストのために TestFlight は使わない。アーカイブ・アップロードは提出のときだけ(CLAUDE.md 共通の決まり)
 内容:
-  1. Xcode 26.5(/Applications/Xcode.app。Problem 64)で ios/app.xcworkspace を開き、Signing & Capabilities の Team が GK79P6R4DF のチームになっていることを確かめ、実行先を「Any iOS Device (arm64)」にして Product > Archive
+  1. Xcode(27.3 または 26.5)で ios/app.xcworkspace を開き、Signing & Capabilities の Team が GK79P6R4DF のチームになっていることを確かめ、実行先を「Any iOS Device (arm64)」にして Product > Archive
   2. Organizer で「Distribute App」→「App Store Connect」→「Upload」
   3. App Store Connect の TestFlight タブでビルドの処理が「完了」になるのを待つ(輸出コンプライアンスの質問は ITSAppUsesNonExemptEncryption=false により出ない見込み)
   4. バージョンのページでビルドを選び、サブスク2商品を「審査用に追加」で紐付ける

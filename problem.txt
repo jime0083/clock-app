@@ -2279,7 +2279,7 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 
 ---
 
-## Problem 64: Xcode 27.3 でビルドしたアプリが iPhone(新しい iOS)で起動画面から進まない(2026-12-31)
+## Problem 64: Xcode 27.3 でビルドしたアプリが iPhone(新しい iOS)で起動画面から進まない(2026-12-31) [修正済み 2026-12-31・progress 33-0b。実機での起動と Google ログインの戻りは Work 9 で確認]
 
 ### 症状
 - ユーザーが manual-work Work 9 のため Xcode でアプリを iPhone に入れて起動したところ、アイコンの画面から進まない

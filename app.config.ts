@@ -148,6 +148,7 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
     ],
     './plugins/withAlarmSound',
     './plugins/withPrivacyInfo',
+    './plugins/withSceneLifecycle',
     './plugins/withPodfileModularHeaders',
     './plugins/withPodfileDeploymentTarget',
     [

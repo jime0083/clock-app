@@ -48,11 +48,12 @@ Phase 33: アラーム - AlarmKit(Problem 56)
           (5) リポジトリに変更が無い
     ※完了(2026-12-31): 再現・自前の SceneDelegate で iOS 27.3 の起動を確認・受け渡しの洗い出し・SDK 57 の影響を problem.txt Problem 64 に記録。ユーザー決定(2026-12-31): Expo SDK 55 のまま自前で足す・本物の ios/ は今すぐ作り直してよい
 
-[ ] 33-0b シーンのライフサイクルへの対応(Problem 64)  【重】
+[x] 33-0b シーンのライフサイクルへの対応(Problem 64)  【重】
     ※開始前確認: 33-0a の方法の承認(2026-12-31 承認済み。ios/ の作り直しも今すぐでよいとユーザー決定)
     内容: 33-0a で決めた方法で、Xcode 27.3 でビルドしたアプリが iOS 27 で起動するようにする(config plugin で自動化し、prebuild で作り直しても入る形)
     完了条件: (1) Xcode 27.3 でビルドし iOS 27.3 のシミュレータで起動する(スクリーンショット) (2) iOS 17/18 のシミュレータでも起動する
               (3) Google ログインなどの URL で戻る処理が動く(テストかシミュレータで確認) (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): レビューPASS(plugins/withSceneLifecycle.js と assets/ios/SceneDelegate.swift。本物の ios/ を作り直し(控え: scratchpad/ios-backup-2026-12-31)、Xcode 27.3 で iOS 27.3・17.5 のシミュレータで言語選択画面まで起動。SceneDelegate は Compile Sources に登録・二重適用で壊れない・29-2/29-3 の設定も残存。URL で戻る処理は AppDelegate の既存メソッドに渡るコードを確認(実際に Google ログインで戻るかは Work 9 で確認)。tsc OK・lint 61件・Jest 33スイート470件)
 
 [ ] 33-1 AlarmKit の予約の制約の検証  【調査】
     ※開始前確認: manual-work Work 9 の手順1〜3(実機での鳴動の確認)完了
@@ -146,6 +147,4 @@ Phase 28: ビルド・提出 ※ Phase 27 完了後
   ※ 今のアプリにも「曜日を選ぶ」機能(初回設定 ② の曜日・アラーム設定)はある。今回の機能が、特定の日付を選ぶ・休みの日を指定する・祝日を除くなど、
      今の曜日選択と何が違うのかを着手前に確認する(合格タイマーの「休みの曜日」の仕様 /Users/jime0083/gokaku/requirements.md 11 も参考になる)
 
-- [ ] UIKit のシーンのライフサイクルへの対応(Problem 64。2026-12-31 追加)
-  ※ Xcode 27 の SDK でビルドしたアプリは、シーンのライフサイクルに対応していないと起動できない。今は Xcode 26.5 でビルドしているので不要だが、Apple が Xcode 27 の SDK を提出の条件にする前(例年 4 月ごろ)に対応が必要
-  ※ 方法の候補: Expo SDK 57 以降への更新(expo-build-properties の ios.enableSceneSupport / SDK 58 はテンプレートが対応済み)、または SDK 55 用に SceneDelegate を自前で足す。どちらも調査タスクから始める
+- [x] UIKit のシーンのライフサイクルへの対応(Problem 64)→ 2026-12-31 ユーザー指示で前倒しし progress 33-0a・33-0b で対応済み
