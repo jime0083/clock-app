@@ -53,9 +53,10 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
     完了条件: (1) prebuild した ios/ の en.lproj(InfoPlist.strings)に英語の4つ・日本語の Info.plist に表どおりの4つ (2) リポジトリ外の複製でシミュレータのビルドが通り起動する
               (3) 型チェック・lint・Jest が通る
 
-[ ] 27-6b 審査メモの言い方の修正(Problem 66-2)  【軽】
+[x] 27-6b 審査メモの言い方の修正(Problem 66-2)  【軽】
     内容: store-review/app-review-notes.md の "optional accountability feature" の文を "As an optional feature, if the user did not finish the squats within 5 minutes (overslept), the app can post a short note to the user's OWN linked X (Twitter) account so that their followers can check whether they overslept." に直す。ほかに accountability の語があればそろえる
     完了条件: (1) accountability の語が store-review/ に無い
+    ※完了(2027-01-01): impl の報告と差分をメインで確認(該当の1文だけ。後ろの投稿の条件の説明は残す。accountability は0件)
 
 [ ] 27-6c 使われていない文言の削除(Problem 66-3)  【軽】
     内容: ja.json / en.json から、どの画面・コードからも参照されていないキー(paywall.*・alarm.uploadSound / customSound / soundSettings / soundDescription / snooze・旧い setup.step1Title〜step3Description / welcome / connectXTitle / calibrationTitle / startCalibration など)を、

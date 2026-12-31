@@ -15,9 +15,9 @@ OVERVIEW
 Okiroya is an alarm app that helps users wake up reliably: when the alarm
 rings, the user stops it by doing 10 squats, detected with the device's
 motion sensor and recorded to Apple Health as a workout. As an optional
-accountability feature, if the user did not finish the squats within 5
-minutes (overslept), the app can post a short note to the user's OWN linked
-X (Twitter) account so that their followers can check whether they overslept.
+feature, if the user did not finish the squats within 5 minutes
+(overslept), the app can post a short note to the user's OWN linked X
+(Twitter) account so that their followers can check whether they overslept.
 This post is made only if the user explicitly allows it, and it can be
 turned off at any time in Settings.
 
