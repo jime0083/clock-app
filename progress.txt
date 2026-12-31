@@ -43,9 +43,11 @@
 Phase 28: ビルド・提出 ※ Phase 27 完了後
 =====================================
 
-[ ] 28-1 最終チェック  【軽】
+[x] 28-1 最終チェック  【軽】
     内容: 型チェック・lint・アプリと functions の Jest を全件実行。app.config.ts の version と ios.buildNumber(無ければ足す。ios/ は prebuild で作り直すため app.config.ts で管理する)を上げる(値はユーザーに確認)
     完了条件: (1) 全て通る (2) buildNumber が前回提出より大きい
+    ※完了(2027-01-01): impl の報告と差分をメインで確認(ios.buildNumber '5'・version 1.0.0。tsc OK・lint 61件・アプリ Jest 550件・functions 39件。
+      リポジトリ外の prebuild で Info.plist の CFBundleVersion 5・CFBundleShortVersionString 1.0.0)
 
 [ ] 28-2 提出と結果の確認  【手動】
     ※ manual-work Work 11〜13 で実施(審査用Xアカウント・掲載情報・提出と返信)

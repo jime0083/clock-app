@@ -17,6 +17,7 @@ interface ExtendedExpoConfig {
   ios: {
     supportsTablet: boolean;
     bundleIdentifier: string;
+    buildNumber: string;
     googleServicesFile: string;
     entitlements?: Record<string, unknown>;
     infoPlist?: Record<string, unknown>;
@@ -72,6 +73,8 @@ export default ({ config }: ConfigContext): ExtendedExpoConfig => ({
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'com.okiroya.app',
+    // ビルド番号(28-1・ユーザー決定 2027-01-01): version は 1.0.0 のまま、前回提出(4)より大きい値にする
+    buildNumber: '5',
     googleServicesFile: './GoogleService-Info.plist',
     entitlements: {
       'aps-environment': 'production',
