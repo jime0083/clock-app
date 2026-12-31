@@ -80,7 +80,7 @@ Work 13: ビルドのアップロードと審査への提出
 [ ] 状態: 未着手
 ※ 実機テストのために TestFlight は使わない。アーカイブ・アップロードは提出のときだけ(CLAUDE.md 共通の決まり)
 内容:
-  0. ios/ を作り直す(2027-01-01 追加: 27-6a の英語の許可ダイアログ・28-1 のビルド番号 5 は作り直さないと入らない)。ターミナルでプロジェクトのフォルダに移動して
+  0. [済み 2027-01-01 Claude が実施: Info.plist の CFBundleVersion 5・1.0.0・英語の InfoPlist.strings を確認] ios/ を作り直す(2027-01-01 追加: 27-6a の英語の許可ダイアログ・28-1 のビルド番号 5 は作り直さないと入らない)。ターミナルでプロジェクトのフォルダに移動して
      `npx expo prebuild --platform ios --clean` を実行する(ios/ が消えて作り直され、最後に pod install まで行われる)
   1. Xcode(27.3 または 26.5)で ios/app.xcworkspace を開き、Signing & Capabilities の Team に GK79P6R4DF のチームを選び(作り直しで消えるため)、
      ios/app/Info.plist の Bundle version(CFBundleVersion)が 5・Bundle version string (short) が 1.0.0 であることを確かめ
