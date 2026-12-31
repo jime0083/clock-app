@@ -80,7 +80,10 @@ Work 13: ビルドのアップロードと審査への提出
 [ ] 状態: 未着手
 ※ 実機テストのために TestFlight は使わない。アーカイブ・アップロードは提出のときだけ(CLAUDE.md 共通の決まり)
 内容:
-  1. Xcode(27.3 または 26.5)で ios/app.xcworkspace を開き、Signing & Capabilities の Team が GK79P6R4DF のチームになっていることを確かめ、実行先を「Any iOS Device (arm64)」にして Product > Archive
+  0. ios/ を作り直す(2027-01-01 追加: 27-6a の英語の許可ダイアログ・28-1 のビルド番号 5 は作り直さないと入らない)。ターミナルでプロジェクトのフォルダに移動して
+     `npx expo prebuild --platform ios --clean` を実行する(ios/ が消えて作り直され、最後に pod install まで行われる)
+  1. Xcode(27.3 または 26.5)で ios/app.xcworkspace を開き、Signing & Capabilities の Team に GK79P6R4DF のチームを選び(作り直しで消えるため)、
+     General の Version が 1.0.0・Build が 5 であることを確かめ、実行先を「Any iOS Device (arm64)」にして Product > Archive
   2. Organizer で「Distribute App」→「App Store Connect」→「Upload」
   3. App Store Connect の TestFlight タブでビルドの処理が「完了」になるのを待つ(輸出コンプライアンスの質問は ITSAppUsesNonExemptEncryption=false により出ない見込み)
   4. バージョンのページでビルドを選び、サブスク2商品を「審査用に追加」で紐付ける
