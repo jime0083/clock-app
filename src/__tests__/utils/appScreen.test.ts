@@ -22,6 +22,7 @@ describe('getScreenToShow (progress.txt 32-2: subscription-expired gate)', () =>
     isAlarmRinging: false,
     isSubscriptionLoading: false,
     isSubscribed: false,
+    needsAlarmPermissionNotice: false,
   };
 
   it('shows the loading screen during app bootstrapping', () => {
@@ -73,5 +74,66 @@ describe('getScreenToShow (progress.txt 32-2: subscription-expired gate)', () =>
 
   it('shows home when setup is completed and the subscription is active', () => {
     expect(getScreenToShow({ ...baseInput, isSubscribed: true })).toBe('home');
+  });
+});
+
+/**
+ * Covers progress.txt 33-5 completion conditions:
+ * (1) the AlarmKit permission-notice screen shows on its own when needed
+ * (2) it is not shown once the permission is granted again (back to home)
+ * (3) iOS 26 未満 / Android / AlarmKit 未対応端末 では出ない —
+ *     represented here by needsAlarmPermissionNotice always being false on
+ *     those platforms (computed in App.tsx from isAlarmKitAvailable())
+ * Ordering (requirements.md 3-2 / 4-2, decided for this task):
+ * - the squat screen (鳴動中) always wins, since Notifee keeps ringing while
+ *   the notice is showing (progress.txt 33-3)
+ * - the subscription-expired (billing) screen wins over the permission
+ *   notice — a non-subscribed user sees the paywall first
+ */
+describe('getScreenToShow (progress.txt 33-5: AlarmKit permission-notice gate)', () => {
+  const baseInput: ScreenDecisionInput = {
+    appInitState: 'ready',
+    isAuthInitialized: true,
+    isAuthLoading: false,
+    isAuthenticated: true,
+    isCheckingSetup: false,
+    isSetupCompleted: true,
+    isAlarmRinging: false,
+    isSubscriptionLoading: false,
+    isSubscribed: true,
+    needsAlarmPermissionNotice: false,
+  };
+
+  it('(1) shows the permission-notice screen once setup is completed and the subscription is active', () => {
+    expect(getScreenToShow({ ...baseInput, needsAlarmPermissionNotice: true })).toBe(
+      'alarm_permission_notice'
+    );
+  });
+
+  it('(2) shows home once the permission is granted again (needsAlarmPermissionNotice flips back to false)', () => {
+    expect(getScreenToShow({ ...baseInput, needsAlarmPermissionNotice: true })).toBe(
+      'alarm_permission_notice'
+    );
+    expect(getScreenToShow({ ...baseInput, needsAlarmPermissionNotice: false })).toBe('home');
+  });
+
+  it('(3) never shows the notice when needsAlarmPermissionNotice is false (iOS 26 未満・Android・AlarmKit 未対応)', () => {
+    expect(getScreenToShow(baseInput)).toBe('home');
+  });
+
+  it('shows the squat screen ahead of the permission-notice screen (Notifee keeps ringing while it shows, 33-3)', () => {
+    expect(
+      getScreenToShow({ ...baseInput, needsAlarmPermissionNotice: true, isAlarmRinging: true })
+    ).toBe('squat');
+  });
+
+  it('shows the billing screen ahead of the permission-notice screen (non-subscribed users see the paywall first)', () => {
+    expect(
+      getScreenToShow({
+        ...baseInput,
+        needsAlarmPermissionNotice: true,
+        isSubscribed: false,
+      })
+    ).toBe('subscription_expired');
   });
 });

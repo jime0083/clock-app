@@ -35,6 +35,7 @@ import {
   setNotificationOpenedHandler,
   getInitialNotification,
 } from '@/services/fcmService';
+import { isAlarmKitAvailable, getAuthorizationState } from './modules/alarm-kit/src';
 
 // Contexts
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -48,6 +49,7 @@ import SetupScreen from '@/screens/SetupScreen';
 import HomeScreen from '@/screens/HomeScreen';
 import SquatMeasureScreen from '@/screens/SquatMeasureScreen';
 import SubscriptionExpiredScreen from '@/screens/SubscriptionExpiredScreen';
+import AlarmPermissionNoticeScreen from '@/screens/AlarmPermissionNoticeScreen';
 import { logger } from '@/utils/logger';
 import { getScreenToShow, AppInitState } from '@/utils/appScreen';
 
@@ -73,6 +75,14 @@ const AppNavigator: React.FC = () => {
   const [isCheckingSetup, setIsCheckingSetup] = useState(false);
   const [appInitState, setAppInitState] = useState<AppInitState>('loading');
   const [isAlarmRinging, setIsAlarmRinging] = useState(false);
+  // AlarmKit の許可状態(requirements.md 3-2 / progress.txt 33-5)。iOS 26 未満・
+  // Android では isAlarmKitAvailable() が false のため案内画面は出ない。
+  // getAuthorizationState() は同期呼び出しなので、マウント時・フォアグラウンド
+  // 復帰時に取り直して再描画する(設定アプリで許可を変えて戻ってきた場合に
+  // 反映するため)。
+  const [needsAlarmPermissionNotice, setNeedsAlarmPermissionNotice] = useState(
+    () => isAlarmKitAvailable() && getAuthorizationState() !== 'authorized'
+  );
   const alarmInitializedRef = useRef(false);
   const appStateRef = useRef(AppState.currentState);
   // Mirror isAlarmRinging into a ref so long-lived callbacks (snapshot
@@ -135,6 +145,16 @@ const AppNavigator: React.FC = () => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       const isResuming =
         appStateRef.current.match(/inactive|background/) && nextAppState === 'active';
+
+      // Re-check the AlarmKit authorization on resume (requirements.md 3-2 /
+      // progress.txt 33-5): catches the user granting/revoking it via the
+      // Settings app and coming back (e.g. from this screen's "open settings"
+      // button), without waiting for the next app restart.
+      if (isResuming) {
+        setNeedsAlarmPermissionNotice(
+          isAlarmKitAvailable() && getAuthorizationState() !== 'authorized'
+        );
+      }
 
       // Re-check the subscription status on resume (requirements.md 3-5 /
       // progress.txt 32-2), so a lapsed subscription (or a purchase made
@@ -340,6 +360,12 @@ const AppNavigator: React.FC = () => {
 
   const handleSetupComplete = useCallback(() => {
     setIsSetupCompleted(true);
+    // Re-check AlarmKit authorization right away (requirements.md 3-2): the
+    // initial-setup ③ step (progress.txt 33-6) may have just requested it,
+    // so don't wait for the next foreground resume to pick that up.
+    setNeedsAlarmPermissionNotice(
+      isAlarmKitAvailable() && getAuthorizationState() !== 'authorized'
+    );
   }, []);
 
   // Determine the actual screen to show (pure decision logic lives in
@@ -355,6 +381,7 @@ const AppNavigator: React.FC = () => {
     isAlarmRinging,
     isSubscriptionLoading,
     isSubscribed,
+    needsAlarmPermissionNotice,
   });
 
   // Determine if we're ready to show content (not loading state)
@@ -401,6 +428,14 @@ const AppNavigator: React.FC = () => {
   // only (requirements.md 3-5 / 4-1 / progress.txt 32-2)
   if (screenToShow === 'subscription_expired') {
     return <SubscriptionExpiredScreen />;
+  }
+
+  // AlarmKit's authorization was revoked (or never granted) after setup —
+  // show the permission-notice screen only (requirements.md 3-2 / 4-2 /
+  // progress.txt 33-5). Notifee keeps ringing in the meantime (33-3), so the
+  // squat screen above still wins if an alarm is ringing right now.
+  if (screenToShow === 'alarm_permission_notice') {
+    return <AlarmPermissionNoticeScreen />;
   }
 
   // Authenticated, setup completed, and subscribed - show home

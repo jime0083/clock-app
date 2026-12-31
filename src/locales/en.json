@@ -72,6 +72,10 @@
       "sun": "Sun"
     }
   },
+  "alarmPermission": {
+    "title": "Alarm permission is required",
+    "openSettingsButton": "Open Settings"
+  },
   "sns": {
     "title": "Connect with X",
     "subtitle": "to build a better wake-up habit",

@@ -16,6 +16,14 @@
  *    billing screen. `isSubscribed` already covers admins — see
  *    purchaseService.checkSubscriptionStatus, which treats adminUsers as
  *    subscribed — so no separate admin check is needed here.
+ * 4. AlarmKit permission-notice screen (requirements.md 3-2 / 4-2 /
+ *    progress.txt 33-5): on iOS 26+, if AlarmKit's authorization was revoked
+ *    (or never granted) after setup completed, show the permission notice
+ *    instead of home. This is checked after the subscription-expired gate —
+ *    a non-subscribed user sees the billing screen first — but still before
+ *    home, since without AlarmKit authorization the real alarm can't ring
+ *    there (Notifee keeps ringing in the meantime per 3-2, which is why the
+ *    squat screen above still takes priority over this notice).
  */
 export type AppInitState = 'loading' | 'language_selection' | 'ready';
 
@@ -26,6 +34,7 @@ export type ScreenToShow =
   | 'setup'
   | 'squat'
   | 'subscription_expired'
+  | 'alarm_permission_notice'
   | 'home';
 
 export interface ScreenDecisionInput {
@@ -38,6 +47,8 @@ export interface ScreenDecisionInput {
   isAlarmRinging: boolean;
   isSubscriptionLoading: boolean;
   isSubscribed: boolean;
+  /** iOS 26+ (isAlarmKitAvailable()) and AlarmKit authorization !== 'authorized'. */
+  needsAlarmPermissionNotice: boolean;
 }
 
 export const getScreenToShow = (input: ScreenDecisionInput): ScreenToShow => {
@@ -51,6 +62,7 @@ export const getScreenToShow = (input: ScreenDecisionInput): ScreenToShow => {
     isAlarmRinging,
     isSubscriptionLoading,
     isSubscribed,
+    needsAlarmPermissionNotice,
   } = input;
 
   if (appInitState === 'loading') {
@@ -85,6 +97,9 @@ export const getScreenToShow = (input: ScreenDecisionInput): ScreenToShow => {
   }
   if (!isSubscribed) {
     return 'subscription_expired';
+  }
+  if (needsAlarmPermissionNotice) {
+    return 'alarm_permission_notice';
   }
   return 'home';
 };

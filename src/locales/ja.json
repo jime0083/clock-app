@@ -72,6 +72,10 @@
       "sun": "日"
     }
   },
+  "alarmPermission": {
+    "title": "アラームの許可が必要です",
+    "openSettingsButton": "設定アプリを開く"
+  },
   "sns": {
     "title": "Xと連携して",
     "subtitle": "起床の習慣づくりを後押しします",
