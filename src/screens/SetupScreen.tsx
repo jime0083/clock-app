@@ -16,6 +16,7 @@ import { TimeStep } from './setup/TimeStep';
 import { DaysStep } from './setup/DaysStep';
 import { XConnectStep } from './setup/XConnectStep';
 import { XAccountConfirmStep } from './setup/XAccountConfirmStep';
+import { AlarmPermissionStep } from './setup/AlarmPermissionStep';
 import { CalibrationStep } from './setup/CalibrationStep';
 import { SubscriptionStep } from './setup/SubscriptionStep';
 import { AutoPostConsentStep } from './setup/AutoPostConsentStep';
@@ -24,13 +25,13 @@ interface SetupScreenProps {
   onComplete: () => void;
 }
 
-// Setup order (requirements.md 4-2): ① alarm_time -> ② alarm_days -> ④ calibration
-// -> ⑤ subscription -> ⑥ x_connect -> ⑦ account_confirm -> ⑧ auto_post_consent -> home.
-// ③ (alarm permission) is inserted by a later task (33-6) between calibration and
-// subscription.
+// Setup order (requirements.md 4-2): ① alarm_time -> ② alarm_days -> ③ alarm_permission
+// -> ④ calibration -> ⑤ subscription -> ⑥ x_connect -> ⑦ account_confirm
+// -> ⑧ auto_post_consent -> home.
 type SetupStep =
   | 'alarm_time'
   | 'alarm_days'
+  | 'alarm_permission'
   | 'calibration'
   | 'subscription'
   | 'x_connect'
@@ -148,7 +149,7 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
         customAlarmSound: null,
       });
 
-      setCurrentStep('calibration');
+      setCurrentStep('alarm_permission');
     } catch (error) {
       console.error('Error saving alarm settings:', error);
     }
@@ -394,6 +395,13 @@ const SetupScreen: React.FC<SetupScreenProps> = ({ onComplete }) => {
             selectedDays={selectedDays}
             onToggleDay={toggleDay}
             onConfirm={handleDaysConfirm}
+          />
+        );
+      case 'alarm_permission':
+        return (
+          <AlarmPermissionStep
+            onNext={() => setCurrentStep('calibration')}
+            onBack={() => setCurrentStep('alarm_days')}
           />
         );
       case 'calibration':

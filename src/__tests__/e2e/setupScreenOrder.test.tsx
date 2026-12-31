@@ -112,6 +112,15 @@ jest.mock('../../services/alarmService', () => ({
   },
 }));
 
+// ③ alarm_permission (progress.txt 33-6): simulate iOS 17〜25 (AlarmKit
+// unavailable) so this test exercises the "次へ" path without needing to
+// mock a real permission dialog.
+jest.mock('../../../modules/alarm-kit/src', () => ({
+  isAlarmKitAvailable: () => false,
+  getAuthorizationState: () => 'unsupported',
+  requestAuthorization: jest.fn(),
+}));
+
 import SetupScreen from '../../screens/SetupScreen';
 
 // Drives the real SetupScreen from ① alarm_time through ④ calibration
@@ -124,9 +133,12 @@ async function advanceToCalibrationComplete() {
   // ① alarm_time -> confirm
   fireEvent.press(await screen.findByText('確認'));
 
-  // ② alarm_days -> confirm (handleDaysConfirm saves + schedules alarm, then -> calibration)
+  // ② alarm_days -> confirm (handleDaysConfirm saves + schedules alarm, then -> ③ alarm_permission)
   fireEvent.press(await screen.findByText('確認'));
   await waitFor(() => expect(mockUpdateUserSettings).toHaveBeenCalled());
+
+  // ③ alarm_permission (AlarmKit unavailable in this test -> マナーモードの案内 + 次へ)
+  fireEvent.press(await screen.findByText('次へ'));
 
   // ④ calibration (ready) -> press start
   fireEvent.press(await screen.findByText('開始'));

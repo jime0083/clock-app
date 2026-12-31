@@ -28,7 +28,8 @@
     "error": "An error occurred",
     "retry": "Retry",
     "close": "Close",
-    "signInAgain": "Sign In Again"
+    "signInAgain": "Sign In Again",
+    "back": "Back"
   },
   "language": {
     "title": "言語を選択してください",
@@ -75,6 +76,11 @@
   "alarmPermission": {
     "title": "Alarm permission is required",
     "openSettingsButton": "Open Settings"
+  },
+  "alarmPermissionStep": {
+    "description": "Used to ring your wake-up alarm at the time you set. Even while the screen is locked or Silent Mode is on, it plays the alarm sound and shows the alarm on the Lock Screen at the time you set.",
+    "allowButton": "Allow",
+    "deniedTitle": "Permission is required to ring the alarm"
   },
   "sns": {
     "title": "Connect with X",

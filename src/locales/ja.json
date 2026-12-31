@@ -28,7 +28,8 @@
     "error": "エラーが発生しました",
     "retry": "再試行",
     "close": "閉じる",
-    "signInAgain": "再度サインイン"
+    "signInAgain": "再度サインイン",
+    "back": "戻る"
   },
   "language": {
     "title": "言語を選択してください",
@@ -75,6 +76,11 @@
   "alarmPermission": {
     "title": "アラームの許可が必要です",
     "openSettingsButton": "設定アプリを開く"
+  },
+  "alarmPermissionStep": {
+    "description": "設定した起床時刻に目覚ましアラームを鳴らすために使用します。画面ロック中やマナーモード中でも、設定した時刻にアラーム音を鳴らし、ロック画面にアラームを表示します。",
+    "allowButton": "許可する",
+    "deniedTitle": "アラームを鳴らすには許可が必要です"
   },
   "sns": {
     "title": "Xと連携して",
