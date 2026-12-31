@@ -12,7 +12,6 @@ import { AlarmCard } from '@/components/home/AlarmCard';
 import { StatCard } from '@/components/home/StatCard';
 import { SNSConnectionCard } from '@/components/home/SNSConnectionCard';
 import { SilentModeNoticeCard } from '@/components/home/SilentModeNoticeCard';
-import { AlarmKitPocPanel } from '@/components/dev/AlarmKitPocPanel';
 import AlarmSettingScreen from '@/screens/AlarmSettingScreen';
 import { LanguageSettingModal } from '@/components/modals/LanguageSettingModal';
 import { DeleteAccountModal } from '@/components/modals/DeleteAccountModal';
@@ -333,9 +332,6 @@ const HomeScreen: React.FC = () => {
 
         {/* iOS 17〜25 のみ表示（requirements.md 3-1/4-2, progress.txt 33-7a） */}
         <SilentModeNoticeCard />
-
-        {/* AlarmKit 試作（Problem 56 / Phase 26.18）。開発ビルドのみ表示 */}
-        {__DEV__ && <AlarmKitPocPanel />}
 
         <View style={styles.statsGrid}>
           <View style={styles.statsRow}>

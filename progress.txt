@@ -125,10 +125,12 @@ Phase 33: アラーム - AlarmKit(Problem 56)
     完了条件: (1) iOS 17〜25 だけ案内が出るテスト (2) 型チェック・lint・Jest が通る (3) okiroya-store-check が PASS
     ※完了(2026-12-31): 【軽】メインが差分とテストを確認・okiroya-store-check PASS(SilentModeNoticeCard を AlarmCard の直後に追加。判定は isAlarmKitAvailable と Platform.OS で行う純粋関数 shouldShowSilentModeNotice。既存のカードのスタイルを流用。文言 home.silentModeNotice は初回③と同じ。tsc OK・lint 61件・Jest 33スイート470件)
 
-[ ] 33-7b 試作パネルの削除  【軽】
+[x] 33-7b 試作パネルの削除  【軽】
     ※開始前確認: manual-work Work 9 完了(Work 9 で試作パネルを使うため)
     内容: 開発用の試作パネル(src/components/dev/AlarmKitPocPanel.tsx と HomeScreen の表示)を削除する
     完了条件: (1) AlarmKitPocPanel の参照が無い (2) 型チェック・lint・Jest が通る
+    ※完了(2027-01-01): impl の報告と差分をメインで確認(AlarmKitPocPanel.tsx の削除と HomeScreen の import・表示の削除のみ。参照なし・tsc OK・lint 61件・Jest 538件)。
+      アプリから使われなくなった modules/alarm-kit の試作の関数: scheduleAlarmWithBackups・getAlarms・consumeStopEvents・addAlarmStopListener(残しておく)
 
 =====================================
 Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
