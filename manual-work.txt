@@ -30,7 +30,7 @@ Work 9: AlarmKit の実機での鳴動の確認(Problem 56)
 =====================================
 Work 10: 本番の Firebase へのデプロイ
 =====================================
-[ ] 状態: 未着手
+[ ] 状態: 手順1・2 完了(2026-12-31 ユーザー承認のうえ Claude が firebase deploy --only functions --force を実行。checkAlarms・checkSquatCompletion・deleteUserData・testAlarm を更新、demoPenaltyPost・testPenalty を削除。すべて成功)。手順3(本番での確認)は Work 14 の実機確認と一緒に行う
 ※ Claude はユーザーの承認を得てからデプロイを実行する(CLAUDE.md 安全ルール)。この Work は承認とデプロイ後の確認
 内容:
   1. Phase 30・32 の完了後、Claude から「functions と firestore.rules をデプロイしてよいか」の確認が来たら承認する
