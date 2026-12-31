@@ -2295,3 +2295,14 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 - 当面: このパソコンにある Xcode 26.5(/Applications/Xcode.app・iOS 26.5 SDK)でビルドする。この決まりは「新しい SDK でビルドしたアプリ」にだけかかるため、iOS 27 の iPhone でも起動する見込み(Work 9 で確かめる)
 - 提出の条件(Apple 公式 https://developer.apple.com/news/upcoming-requirements/ 2026-12-31 確認): 2026-04-28 以降は Xcode 26 以降・iOS 26 SDK でのビルドが必要。Xcode 27 の SDK を必須とする告知はまだ無い → Xcode 26.5 で提出できる
 - 将来: Xcode 27 の SDK が必須になる前に、シーンのライフサイクルに対応する(Expo SDK 57 以降への更新、または SDK 55 用の自前の対応)。progress.txt の「将来的に実装する機能」に記録
+
+### 対応方針の変更(2026-12-31 ユーザー指示)
+- 「Xcode 27.3 でビルドしても問題なく動くようにする」。Xcode 26.5 でのビルドは当面の回避策とし、シーンのライフサイクルへの対応を今行う → progress 33-0a(調査)・33-0b(実装)
+
+### progress 33-0a の調査結果(2026-12-31)
+- 再現: リポジトリの外の複製で Xcode 27.3 → iOS 27.3 のシミュレータでビルド・起動し、同じエラーでホーム画面から進まないことを確認
+- 自前の対応(Expo SDK 55 のまま)で起動を確認(言語選択画面まで表示): (1) Info.plist に UIApplicationSceneManifest(UIApplicationSupportsMultipleScenes=false・UISceneDelegateClassName=$(PRODUCT_MODULE_NAME).SceneDelegate) (2) SceneDelegate.swift を追加(UIWindow(windowScene:) を作り AppDelegate の reactNativeFactory で startReactNative) (3) AppDelegate.swift から window の作成と startReactNative を削除
+  - 注意: SceneDelegate.swift をプロジェクトに足すとき、IOSConfig.XcodeUtils.addResourceFileToGroup を使うと Resources に入りコンパイルされず黒い画面になる(could not load class "app.SceneDelegate")。addBuildSourceFileToGroup を使う
+- 受け渡し: URL で戻る処理(Google ログインは ExpoAppDelegateSubscriber 経由で ExpoAppDelegate.application(_:open:options:) にしか届かない)は、SceneDelegate の scene(_:openURLContexts:) から AppDelegate の application(_:open:options:) を呼ぶ。ユニバーサルリンクも同様に scene(_:continue:) から渡す。X の認可(ASWebAuthenticationSession)・通知(Notifee/FCM)・AlarmKit の stopIntent は受け渡し不要(コードで確認)
+  - 未確認: Google ログインの戻りで GIDSignIn.handle(url) まで届くこと・通知のタップ(シミュレータの操作の制約で未確認。33-0b のあとで確かめる)
+- 比較: Expo SDK 57(ios.enableSceneSupport は 57.0.23 以降)は React Native 0.86.3 が前提で、今の 0.83.2 から上げると expo-* とネイティブのライブラリをほぼすべて確かめ直す必要がある
