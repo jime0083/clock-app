@@ -49,6 +49,16 @@ Phase 27: テスト(今回の追加分)※ 実装 Phase の後に実施
     ※完了(2027-01-01): PASS(テストの追加だけ。既存のテストの書き換えなし。アプリ Jest 546件・functions 39件・src/services のカバレッジ Stmts 93.43% / Branch 83.11% / Funcs 95.56% / Lines 92.57%・
       tsc OK・lint 61件。firebase.ts は初期化だけで 0%)。見つかった別の問題は Problem 67
 
+[ ] 27-5a スクワット完了・寝坊の確定で必ずアラームを止める(Problem 67)  【重】
+    内容: alarmService の recordSquatCompletion / recordAlarmFailure を、Firestore への書き込みの成否・到達(オフラインで Promise が解決しない場合を含む)を待たずに stopAlarm を必ず呼ぶ形にする。
+          書き込みは続けて行い、失敗はログに残す。App.tsx の handleSquatComplete が書き込みを待って止まらないこと(スクワット画面が閉じる)を確かめる
+    完了条件: (1) 書き込みが例外のときも stopAlarm が呼ばれるテスト (2) 書き込みが解決しない(保留のまま)ときも stopAlarm が呼ばれ、recordSquatCompletion が返るテスト
+              (3) 正常時に squatCompletedAt / alarmFailedAt が今までどおり書かれるテスト (4) 型チェック・lint・Jest が通る
+
+[ ] 27-5b ホームに機内モードの案内を出す(Problem 67)  【普通】+ okiroya-store-check
+    内容: requirements.md 4-2 のホームの行の文言で、マナーモードの案内(SilentModeNoticeCard)と同じ部品・スタイルの案内を、すべての端末のホームに出す。文言は ja/en に足す
+    完了条件: (1) iOS・Android のどちらでも出る (2) マナーモードの案内の出る条件は変わらない (3) 型チェック・lint・Jest が通る (4) okiroya-store-check が PASS
+
 [ ] 27-6a 許可ダイアログの説明文の英語版(Problem 66-1)  【普通】
     内容: requirements.md 8 の表のとおり、Expo の locales(app.config.ts の locales と英語の JSON・ios.infoPlist.CFBundleAllowMixedLocalizations)で Info.plist の4つの説明文に英語版を入れ、
           AlarmKit の日本語から「例: 」を取る。プラグイン(expo-sensors・react-native-healthkit)に渡している文も同じにそろえる

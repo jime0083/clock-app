@@ -2346,3 +2346,23 @@ Appleのメッセージが例示した "App needs microphone access" と同型�
 - 2: "As an optional feature, ... so that their followers can check whether they overslept." に直す → progress 27-6b
 - 3: 使われていないことを確かめてから消す → progress 27-6c
 
+
+## Problem 67: スクワット完了の記録が書けないと、アラームが止まらず寝坊と数えられる(2027-01-01)
+
+### 症状(27-5 の実装担当が発見・レビュー担当がコードで確認)
+- src/services/alarmService.ts の recordSquatCompletion / recordAlarmFailure は、updateUserDocument(Firestore の updateDoc)のあとに stopAlarm を呼ぶ。
+  - 書き込みが例外になる(権限の拒否・認証の失効・ドキュメントが無い など)と catch でログだけ残し、stopAlarm が呼ばれない → スクワットをしたのにアラーム(音・予約済みの予備)が止まらない
+  - オフライン(機内モードなど)では、Firestore の SDK(firebase ^12・メモリのキャッシュ)の updateDoc の Promise はサーバーに届くまで解決しないため、await のまま止まり、stopAlarm にも App.tsx の setIsAlarmRinging(false) にも進まない
+- squatCompletedAt がサーバーに届かないため、サーバー(checkSquatCompletion)は鳴らしてから5分で寝坊と数え、許可があれば X に投稿する
+
+### 原因
+- 記録の書き込みとアラームの停止を1つの try の中で順番に行い、停止が書き込みの成功(サーバーへの到達)を待っている
+- サーバーの寝坊の判定は、鳴らしてから5分の時点で squatCompletedAt が届いているかだけで決まる
+
+### 影響
+- 見逃し(鳴らない)は起きない。ただし、スクワットをした利用者のアラームが止まらない・寝坊として数えられ投稿される
+
+### 対応(2027-01-01 ユーザー決定)
+- サーバーの判定は変えない(オフラインのまま終えた場合は寝坊と数える)。ホームに機内モードの案内を出す(requirements.md 4-2)
+- アプリは記録の書き込みの成否・到達を待たずに必ずアラームを止める → progress 27-5a。案内 → progress 27-5b
+
