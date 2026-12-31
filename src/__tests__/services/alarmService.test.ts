@@ -75,14 +75,18 @@ const mockIsAlarmKitAvailable = jest.fn();
 const mockGetAuthorizationState = jest.fn();
 const mockScheduleMainAlarm = jest.fn();
 const mockScheduleBackupAlarms = jest.fn();
+const mockCancelBackupAlarms = jest.fn();
 const mockCancelAllAlarms = jest.fn();
+const mockListAlarms = jest.fn();
 
 jest.mock('../../../modules/alarm-kit/src', () => ({
   isAlarmKitAvailable: () => mockIsAlarmKitAvailable(),
   getAuthorizationState: () => mockGetAuthorizationState(),
   scheduleMainAlarm: (...args: unknown[]) => mockScheduleMainAlarm(...args),
   scheduleBackupAlarms: (...args: unknown[]) => mockScheduleBackupAlarms(...args),
+  cancelBackupAlarms: (...args: unknown[]) => mockCancelBackupAlarms(...args),
   cancelAllAlarms: (...args: unknown[]) => mockCancelAllAlarms(...args),
+  listAlarms: (...args: unknown[]) => mockListAlarms(...args),
 }));
 
 import { alarmService } from '../../services/alarmService';
@@ -112,7 +116,11 @@ describe('alarmService', () => {
     mockGetAuthorizationState.mockReturnValue('unsupported');
     mockScheduleMainAlarm.mockResolvedValue('main-id');
     mockScheduleBackupAlarms.mockResolvedValue(['backup-0', 'backup-1']);
+    mockCancelBackupAlarms.mockReturnValue(9);
     mockCancelAllAlarms.mockReturnValue(0);
+    // Default: AlarmKit の本体は予約済み(kind: 'main')として扱う。本体が
+    // 無い場合のフォールバックは専用のテストで mockListAlarms を上書きする
+    mockListAlarms.mockReturnValue([{ id: 'main-id', state: 'scheduled', kind: 'main' }]);
     await alarmService.initialize(uid);
     // The singleton's alarmState may have been left 'ringing'/'snoozed' by a
     // previous test - force it back to 'idle' before each test, then clear
@@ -413,6 +421,162 @@ describe('alarmService', () => {
       await alarmService.stopAlarm();
 
       expect(mockScheduleAlarmNotification).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('stopAlarm with AlarmKit (予備だけの取り消し・組み直し。progress.txt 33-4)', () => {
+    // 2026-07-06 is a Monday in the runner's local calendar (see alarmWindow.test.ts)
+    const MONDAY = new Date(2026, 6, 6).getDay();
+    const mondayAt = (h: number, m: number, s = 0) => new Date(2026, 6, 6, h, m, s, 0).getTime();
+
+    beforeEach(() => {
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('authorized');
+      mockGetUserDocument.mockResolvedValue({
+        settings: { alarmTime: '07:00', alarmDays: [MONDAY], customAlarmSound: null },
+      });
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('cancels the AlarmKit backup alarms and reschedules the next occurrence, without re-scheduling the main alarm (完了条件1)', async () => {
+      jest.spyOn(Date, 'now').mockReturnValue(mondayAt(7, 2));
+
+      await alarmService.stopAlarm();
+
+      expect(mockCancelBackupAlarms).toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalledTimes(1);
+      const { baseDate } = mockScheduleBackupAlarms.mock.calls[0][0];
+      expect(baseDate).toBeGreaterThan(Date.now());
+      // 本体(毎週の繰り返し)の起床時刻・曜日は変わっていないため、無駄な
+      // 取り消し・再予約(scheduleMainAlarm)は行わない
+      expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
+      expect(mockScheduleAlarmNotification).not.toHaveBeenCalled();
+    });
+
+    it("computes a future occurrence even when called after this round's 5-minute window has passed, so no stale backup remains (完了条件2・見逃しゼロ)", async () => {
+      // 07:06 は今回(07:00起点)の5分の猶予(〜07:05)を過ぎているが、
+      // 次に組み直す予備は必ず未来(来週月曜 07:00)でなければならない
+      jest.spyOn(Date, 'now').mockReturnValue(mondayAt(7, 6));
+
+      await alarmService.stopAlarm();
+
+      expect(mockCancelBackupAlarms).toHaveBeenCalled();
+      const { baseDate } = mockScheduleBackupAlarms.mock.calls[0][0];
+      expect(baseDate).toBeGreaterThan(Date.now());
+      // 今日の07:00(既に過ぎている)ではなく、次の月曜まで先になっている
+      expect(baseDate - Date.now()).toBeGreaterThan(24 * 60 * 60 * 1000);
+    });
+
+    it('falls back to a full reschedule (AlarmKit main+backup, or Notifee) when cancelling/rescheduling the backup fails, so something is always scheduled (完了条件4・見逃しゼロの安全網)', async () => {
+      jest.spyOn(Date, 'now').mockReturnValue(mondayAt(7, 2));
+      // 予備の取り消し・再予約の最初の試みだけ失敗させる。フォールバックで
+      // 呼ばれる scheduleAlarm() 側はデフォルトの成功モックのまま
+      mockCancelBackupAlarms.mockImplementationOnce(() => {
+        throw new Error('cancel failed');
+      });
+
+      await alarmService.stopAlarm();
+
+      // 33-3 の安全網(AlarmKit が失敗すれば Notifee にフォールバック)に
+      // 乗るため、本体の再予約(AlarmKit)か Notifee のどちらかが必ず呼ばれる
+      const rescheduledViaAlarmKit = mockScheduleMainAlarm.mock.calls.length > 0;
+      const rescheduledViaNotifee = mockScheduleAlarmNotification.mock.calls.length > 0;
+      expect(rescheduledViaAlarmKit || rescheduledViaNotifee).toBe(true);
+      expect(alarmService.getAlarmState()).toBe('idle');
+    });
+
+    it('falls back to a full reschedule when AlarmKit has no main alarm scheduled, instead of only touching the backup (完了条件4)', async () => {
+      jest.spyOn(Date, 'now').mockReturnValue(mondayAt(7, 2));
+      mockListAlarms.mockReturnValue([]); // 本体(kind: 'main')が見つからない
+
+      await alarmService.stopAlarm();
+
+      expect(mockScheduleMainAlarm).toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalled();
+      // 本体ごと組み直すため、予備だけの取り消しは行わない
+      expect(mockCancelBackupAlarms).not.toHaveBeenCalled();
+    });
+
+    it('does not throw even when the backup reschedule and the fallback full reschedule both fail (stopAlarm の後続処理は止めない)', async () => {
+      jest.spyOn(Date, 'now').mockReturnValue(mondayAt(7, 2));
+      mockCancelBackupAlarms.mockImplementation(() => {
+        throw new Error('cancel failed');
+      });
+      mockScheduleMainAlarm.mockRejectedValue(new Error('main schedule failed'));
+      mockScheduleAlarmNotification.mockRejectedValue(new Error('notifee schedule failed'));
+
+      await expect(alarmService.stopAlarm()).resolves.toBeUndefined();
+
+      expect(alarmService.getAlarmState()).toBe('idle');
+    });
+  });
+
+  describe('recordSquatCompletion (progress.txt 33-4)', () => {
+    it('records squatCompletedAt on the user document and stops the alarm', async () => {
+      await alarmService.recordSquatCompletion();
+
+      expect(mockUpdateUserDocument).toHaveBeenCalledWith(
+        uid,
+        expect.objectContaining({ squatCompletedAt: expect.anything() })
+      );
+      expect(mockStopAlarmSound).toHaveBeenCalled();
+      expect(alarmService.getAlarmState()).toBe('idle');
+    });
+
+    it('cancels and reschedules only the AlarmKit backup alarms when AlarmKit is in use (完了条件1)', async () => {
+      const MONDAY = new Date(2026, 6, 6).getDay();
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('authorized');
+      mockGetUserDocument.mockResolvedValue({
+        settings: { alarmTime: '07:00', alarmDays: [MONDAY], customAlarmSound: null },
+      });
+      jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 6, 6, 7, 2, 0, 0).getTime());
+
+      await alarmService.recordSquatCompletion();
+
+      expect(mockCancelBackupAlarms).toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalled();
+      // 本体は無駄に取り消し・予約し直さない
+      expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
+
+      jest.restoreAllMocks();
+    });
+
+    it('does not record completion when there is no current userId', async () => {
+      jest.resetModules();
+      jest.doMock('../../services/notificationService', () => ({
+        requestNotificationPermissions: jest.fn().mockResolvedValue(true),
+        scheduleAlarmNotification: jest.fn(),
+        scheduleAlarmRepeatNotifications: jest.fn(),
+        cancelAlarmRepeatNotifications: jest.fn(),
+        cancelAllAlarmNotifications: jest.fn(),
+        dismissAllNotifications: jest.fn(),
+        setForegroundEventHandler: jest.fn(),
+        getInitialNotification: jest.fn().mockResolvedValue(null),
+        setNotificationCategories: jest.fn(),
+      }));
+      jest.doMock('../../services/audioService', () => ({
+        audioService: {
+          playAlarmSound: jest.fn(),
+          stopAlarmSound: jest.fn(),
+          getIsPlaying: jest.fn(),
+        },
+      }));
+      const localUpdateUserDocument = jest.fn();
+      jest.doMock('../../services/userService', () => ({
+        getUserDocument: jest.fn(),
+        updateUserDocument: localUpdateUserDocument,
+      }));
+      jest.doMock('../../services/firebase', () => ({ db: {} }));
+      jest.doMock('@/locales', () => ({ __esModule: true, default: { t: (k: string) => k } }));
+
+      const { alarmService: freshAlarmService } = require('../../services/alarmService');
+      await freshAlarmService.recordSquatCompletion();
+
+      expect(localUpdateUserDocument).not.toHaveBeenCalled();
     });
   });
 

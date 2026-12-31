@@ -21,7 +21,9 @@ import {
   getAuthorizationState,
   scheduleMainAlarm,
   scheduleBackupAlarms,
+  cancelBackupAlarms,
   cancelAllAlarms,
+  listAlarms,
 } from '../../modules/alarm-kit/src';
 import i18n from '@/locales';
 import { logger } from '@/utils/logger';
@@ -363,7 +365,16 @@ class AlarmService {
   }
 
   /**
-   * Re-schedule local backup notifications from the saved user settings
+   * Re-schedule local backup notifications from the saved user settings.
+   *
+   * AlarmKit 使用時(requirements.md 3-1, progress.txt 33-4)は、本体(毎週
+   * の繰り返し。Schedule.relative)が既に予約済みであれば、予備(次に鳴る
+   * 1回分の30秒おき9件)だけを取り消して組み直す(無駄な取り消し・再予約を
+   * 避ける)。本体が見つからない場合、または予備の取り消し・再予約が
+   * 失敗した場合は this.scheduleAlarm() で本体ごと組み直し、33-3 の安全網
+   * (AlarmKit が失敗したら Notifee にフォールバックする)に乗せる
+   * (見逃しゼロ。CLAUDE.md ルール1)。それ以外(iOS 17〜25・未許可)は今まで
+   * 通り Notifee の予約を丸ごと組み直す。
    */
   private async rescheduleLocalBackup(): Promise<void> {
     if (!this.currentUserId) {
@@ -376,14 +387,78 @@ class AlarmService {
       if (!alarmTime) {
         return;
       }
+      const alarmDays: number[] = userData?.settings?.alarmDays || [];
+      const customAlarmSound: string | null = userData?.settings?.customAlarmSound || null;
 
-      await this.scheduleAlarm({
-        alarmTime,
-        alarmDays: userData?.settings?.alarmDays || [],
-        customAlarmSound: userData?.settings?.customAlarmSound || null,
-      });
+      if (shouldUseAlarmKit(isAlarmKitAvailable(), getAuthorizationState())) {
+        await this.rescheduleAlarmKitBackupOnly(alarmTime, alarmDays, customAlarmSound);
+        return;
+      }
+
+      await this.scheduleAlarm({ alarmTime, alarmDays, customAlarmSound });
     } catch (error) {
       console.error('[Alarm] Error rescheduling local backup:', error);
+    }
+  }
+
+  /**
+   * AlarmKit の予備(30秒おき9件)だけを取り消して、次に鳴る1回分を組み直す
+   * (requirements.md 3-1)。スクワット完了・寝坊確定・アプリ起動のたびに
+   * 呼ばれる想定。
+   *
+   * 見逃しゼロ(CLAUDE.md ルール1)の安全網: 本体(kind: 'main')が見当たら
+   * ない場合、または予備の取り消し・再予約が失敗した場合は、呼び出し元の
+   * 処理は止めずに this.scheduleAlarm() で本体ごと組み直す。scheduleAlarm
+   * は AlarmKit が失敗すれば Notifee にフォールバックするため(33-3)、
+   * 「予備だけ直そうとして結局何も予約されない」状態を防ぐ。
+   */
+  private async rescheduleAlarmKitBackupOnly(
+    alarmTime: string,
+    alarmDays: number[],
+    customAlarmSound: string | null
+  ): Promise<void> {
+    const fallbackToFullReschedule = async (): Promise<void> => {
+      await this.scheduleAlarm({ alarmTime, alarmDays, customAlarmSound });
+    };
+
+    if (!this.hasAlarmKitMainAlarm()) {
+      console.warn(
+        '[Alarm] AlarmKit main alarm not found when rescheduling backup — falling back to a full reschedule (見逃しゼロ)'
+      );
+      await fallbackToFullReschedule();
+      return;
+    }
+
+    try {
+      cancelBackupAlarms();
+      // 必ず未来の日時にする(今回分の予備を再び予約しない)
+      const baseDate = computeNextAlarmOccurrenceMs(alarmTime, alarmDays, Date.now());
+      const title = i18n.t('notification.alarmTitle');
+      await scheduleBackupAlarms({
+        baseDate,
+        title,
+        soundName: ALARM_KIT_SOUND_NAME,
+      });
+    } catch (error) {
+      console.error(
+        '[Alarm] Error cancelling/rescheduling AlarmKit backup alarms — falling back to a full reschedule (見逃しゼロ):',
+        error
+      );
+      await fallbackToFullReschedule();
+    }
+  }
+
+  /**
+   * AlarmKit に本体(kind: 'main')の予約が残っているかを確認する。
+   * listAlarms() 自体が失敗した場合は不明なため、安全側(本体ごと組み直す)
+   * に倒して false を返す。
+   */
+  private hasAlarmKitMainAlarm(): boolean {
+    try {
+      return listAlarms().some(alarm => alarm.kind === 'main');
+    } catch (error) {
+      console.error('[Alarm] Error checking for an existing AlarmKit main alarm:', error);
+      return false;
     }
   }
 

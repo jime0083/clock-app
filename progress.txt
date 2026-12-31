@@ -81,12 +81,14 @@ Phase 33: アラーム - AlarmKit(Problem 56)
     ※完了(2026-12-31): PASS(tsc OK・33-3 の範囲に lint の新しい指摘なし・Jest 全件 PASS。AlarmKit の予約・Notifee の取り消しのどれが失敗しても
       AlarmKit を後始末して Notifee に切り替えるテストを確認(レビューで1件追加)。予約の入口は scheduleAlarm だけ(SetupScreen・HomeScreen・stopAlarm))
 
-[ ] 33-4 スクワットが終わったら予備を取り消す  【重】
+[x] 33-4 スクワットが終わったら予備を取り消す  【重】
     ※開始前確認: 33-3 完了
     内容: スクワット完了(recordSquatCompletion)で、その回の AlarmKit の予備を一括で取り消し、次回分を組み直す。stopIntent でアプリが開いたら
           スクワット画面になること(今の alarmWindow の判定)を確かめる。スクワット検知の判定には触れない
     完了条件: (1) スクワット完了で予備の取り消しと次回分の予約が呼ばれるテスト (2) 5分を過ぎた後は予備が残らないテスト
               (3) stopIntent で開いたときにスクワット画面になる判定のテスト (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): PASS(2回目。tsc OK・lint 61件・Jest 36スイート530件。スクワット完了・寝坊確定・確認で予備だけを取り消して次の回を予約し、本体は触らない。
+      本体が無い・listAlarms の失敗・予備の予約の失敗のときは scheduleAlarm で本体ごと組み直す(さらに失敗すれば Notifee)。stopIntent は既存の alarmWindow の判定で足りる)
 
 [ ] 33-4b アプリ起動時は本体を予約し直さない(Problem 65)  【重】
     ※開始前確認: 33-4 完了

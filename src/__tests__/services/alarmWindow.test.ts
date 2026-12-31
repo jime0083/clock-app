@@ -152,6 +152,39 @@ describe('evaluateAlarmWindow - consecutive alarms (Problem 40 regression)', () 
   });
 });
 
+describe('evaluateAlarmWindow - AlarmKit stopIntent (progress.txt 33-4)', () => {
+  // AlarmKit の「停止」ボタンは stopIntent でアプリを開かせる
+  // (requirements.md 3-1)。アプリはこの判定だけでスクワット画面を出すかを
+  // 決めるため、予備(+30秒〜+4分30秒の9件)のどのタイミングで開いても
+  // true になり、5分を過ぎたら false になることを確かめる。
+  it('is true when the stop button opens the app right after the main alarm fires', () => {
+    expect(
+      evaluateAlarmWindow(state({ alarmTime: '07:00', alarmDays: [MONDAY] }), at(7, 0, 5))
+    ).toBe(true);
+  });
+
+  it('is true when the stop button opens the app from the last backup occurrence (+4:30)', () => {
+    expect(
+      evaluateAlarmWindow(state({ alarmTime: '07:00', alarmDays: [MONDAY] }), at(7, 4, 30))
+    ).toBe(true);
+  });
+
+  it('is false once 5 minutes have fully passed (no backup fires past this point; already judged as overslept)', () => {
+    expect(
+      evaluateAlarmWindow(state({ alarmTime: '07:00', alarmDays: [MONDAY] }), at(7, 5, 1))
+    ).toBe(false);
+  });
+
+  it('is false once squats were already completed before the stop button opens the app again', () => {
+    expect(
+      evaluateAlarmWindow(
+        state({ alarmTime: '07:00', alarmDays: [MONDAY], squatCompletedAt: at(7, 2) }),
+        at(7, 4, 30)
+      )
+    ).toBe(false);
+  });
+});
+
 describe('extractAlarmWindowState', () => {
   it('reads settings and converts Firestore Timestamps (toMillis duck-typing)', () => {
     const result = extractAlarmWindowState({
