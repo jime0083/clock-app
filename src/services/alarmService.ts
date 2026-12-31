@@ -15,8 +15,20 @@ import { getUserDocument, updateUserDocument } from './userService';
 import { db } from './firebase';
 import { doc, getDoc, getDocFromServer, Timestamp } from 'firebase/firestore';
 import { evaluateAlarmWindow, extractAlarmWindowState } from './alarmWindow';
+import { shouldUseAlarmKit, computeNextAlarmOccurrenceMs } from './alarmKitSchedule';
+import {
+  isAlarmKitAvailable,
+  getAuthorizationState,
+  scheduleMainAlarm,
+  scheduleBackupAlarms,
+  cancelAllAlarms,
+} from '../../modules/alarm-kit/src';
 import i18n from '@/locales';
 import { logger } from '@/utils/logger';
+
+// AlarmKit のアラートに鳴らす音(requirements.md 3-1)。CLAUDE.md ルール6により
+// バンドルのデフォルト音のみ使用(Notifee のアラーム通知と同じファイル)
+const ALARM_KIT_SOUND_NAME = 'alarm.caf';
 
 // Types
 export interface AlarmConfig {
@@ -233,23 +245,97 @@ class AlarmService {
   }
 
   /**
-   * Schedule alarm based on user settings
+   * Schedule alarm based on user settings.
+   *
+   * 鳴らし方の振り分け(requirements.md 3-1, progress.txt 33-3):
+   * iOS 26以上かつ AlarmKit の許可が済んでいるときは AlarmKit で本体+予備
+   * (次に鳴る1回分の30秒おき9件)を予約し、二重に鳴らさないよう Notifee の
+   * アラーム通知は取り消す。それ以外(iOS 17〜25・未許可)は今の Notifee の
+   * 予約を使い、AlarmKit 側に残っている予約があれば取り消す。AlarmKit の
+   * 予約が失敗したときは、見逃しゼロ(CLAUDE.md ルール1)のため必ず Notifee
+   * にフォールバックする。
    */
   async scheduleAlarm(config: AlarmConfig): Promise<boolean> {
     if (!config.alarmTime) {
       return false;
     }
 
+    const title = i18n.t('notification.alarmTitle');
+    const body = i18n.t('notification.alarmBody');
+
+    if (shouldUseAlarmKit(isAlarmKitAvailable(), getAuthorizationState())) {
+      try {
+        await this.scheduleWithAlarmKit(config.alarmTime, config.alarmDays, title);
+        // AlarmKit だけが鳴らす。Notifee 側に予約が残っていると二重に鳴るため
+        // (requirements.md 3-1)、本体・リングフィラー・再通知・オフラインの
+        // バックアップを一括で取り消す
+        await cancelAllAlarmNotifications();
+        return true;
+      } catch (error) {
+        console.error(
+          '[Alarm] AlarmKit scheduling failed, falling back to Notifee (見逃しゼロ):',
+          error
+        );
+        // 失敗した回に本体・予備の一部だけが予約されている可能性があるため、
+        // Notifee にフォールバックする前に取り消しておく
+        this.cancelAlarmKitAlarmsIfPresent();
+      }
+    } else {
+      // iOS 17〜25、または iOS 26以上で未許可。AlarmKit 側に前回分の予約が
+      // 残っていれば(例: あとから許可を外された場合)取り消す
+      this.cancelAlarmKitAlarmsIfPresent();
+    }
+
     try {
-      const title = i18n.t('notification.alarmTitle');
-      const body = i18n.t('notification.alarmBody');
-
       await scheduleAlarmNotification(config.alarmTime, config.alarmDays, title, body);
-
       return true;
     } catch (error) {
       console.error('Error scheduling alarm:', error);
       return false;
+    }
+  }
+
+  /**
+   * AlarmKit で本体(毎週繰り返し)と、次に鳴る1回分の予備(30秒おき9件)を
+   * 予約する(requirements.md 3-1)。どちらかが失敗したら呼び出し側で Notifee
+   * にフォールバックする
+   */
+  private async scheduleWithAlarmKit(
+    alarmTime: string,
+    alarmDays: number[],
+    title: string
+  ): Promise<void> {
+    const [hourStr, minuteStr] = alarmTime.split(':');
+
+    await scheduleMainAlarm({
+      hour: parseInt(hourStr, 10),
+      minute: parseInt(minuteStr, 10),
+      weekdays: alarmDays,
+      title,
+      soundName: ALARM_KIT_SOUND_NAME,
+    });
+
+    const baseDate = computeNextAlarmOccurrenceMs(alarmTime, alarmDays, Date.now());
+    await scheduleBackupAlarms({
+      baseDate,
+      title,
+      soundName: ALARM_KIT_SOUND_NAME,
+    });
+  }
+
+  /**
+   * AlarmKit 側に残っている予約があれば一括で取り消す。ネイティブ未対応
+   * (iOS 26未満・未ビルド)のときは何もしない。取り消し自体の失敗は
+   * (フォールバック処理を止めないよう)ログのみに留める
+   */
+  private cancelAlarmKitAlarmsIfPresent(): void {
+    if (!isAlarmKitAvailable()) {
+      return;
+    }
+    try {
+      cancelAllAlarms();
+    } catch (error) {
+      console.error('[Alarm] Error cancelling AlarmKit alarms:', error);
     }
   }
 

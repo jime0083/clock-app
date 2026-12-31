@@ -87,6 +87,19 @@ jest.mock('../../services/audioService', () => ({
   },
 }));
 
+// Mock the AlarmKit bridge (alarmService.scheduleAlarm imports it to decide
+// AlarmKit vs. Notifee, progress.txt 33-3). This flow test never saves an
+// alarmTime, so scheduleAlarm is never reached, but the real module chain
+// (expo -> expo-modules-core) does not load cleanly under this test's
+// node-based Jest environment without the full RN/jest-expo setup.
+jest.mock('../../../modules/alarm-kit/src', () => ({
+  isAlarmKitAvailable: () => false,
+  getAuthorizationState: () => 'unsupported',
+  scheduleMainAlarm: jest.fn(),
+  scheduleBackupAlarms: jest.fn(),
+  cancelAllAlarms: jest.fn(),
+}));
+
 jest.mock('@/locales', () => ({
   __esModule: true,
   default: { t: (key: string) => key },

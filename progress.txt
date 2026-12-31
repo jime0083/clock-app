@@ -72,12 +72,14 @@ Phase 33: アラーム - AlarmKit(Problem 56)
       書き込み系は iOS 26 未満で例外を投げる(試作と同じ規約。呼び出し側 33-3 が shouldUseAlarmKit で守る)。
       申し送り: 予約し直しは「取り消し→予約」の順のため、予約が失敗するとその種類のアラームが0件になる → 33-3 で失敗時に Notifee へ切り替えるので見逃しにはならない)
 
-[ ] 33-3 iOS で鳴らし方を振り分ける  【重】
+[x] 33-3 iOS で鳴らし方を振り分ける  【重】
     ※開始前確認: 33-2 完了
     内容: alarmService / notificationService で、iOS 26 以上かつ AlarmKit 許可済みなら AlarmKit で本体+予備を予約し Notifee のアラーム通知は予約しない。
           それ以外(iOS 17〜25・許可なし)は今の Notifee の予約。アラーム設定の変更・アプリ起動時に組み直す
     完了条件: (1) 26以上・許可ありで AlarmKit だけが予約されるテスト (2) 26未満で Notifee だけが予約されるテスト
               (3) 26以上・許可なしで Notifee に切り替わるテスト (4) 型チェック・lint・Jest が通る
+    ※完了(2026-12-31): PASS(tsc OK・33-3 の範囲に lint の新しい指摘なし・Jest 全件 PASS。AlarmKit の予約・Notifee の取り消しのどれが失敗しても
+      AlarmKit を後始末して Notifee に切り替えるテストを確認(レビューで1件追加)。予約の入口は scheduleAlarm だけ(SetupScreen・HomeScreen・stopAlarm))
 
 [ ] 33-4 スクワットが終わったら予備を取り消す  【重】
     ※開始前確認: 33-3 完了

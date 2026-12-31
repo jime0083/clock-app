@@ -71,6 +71,20 @@ jest.mock('@/locales', () => ({
   default: { t: (key: string) => key },
 }));
 
+const mockIsAlarmKitAvailable = jest.fn();
+const mockGetAuthorizationState = jest.fn();
+const mockScheduleMainAlarm = jest.fn();
+const mockScheduleBackupAlarms = jest.fn();
+const mockCancelAllAlarms = jest.fn();
+
+jest.mock('../../../modules/alarm-kit/src', () => ({
+  isAlarmKitAvailable: () => mockIsAlarmKitAvailable(),
+  getAuthorizationState: () => mockGetAuthorizationState(),
+  scheduleMainAlarm: (...args: unknown[]) => mockScheduleMainAlarm(...args),
+  scheduleBackupAlarms: (...args: unknown[]) => mockScheduleBackupAlarms(...args),
+  cancelAllAlarms: (...args: unknown[]) => mockCancelAllAlarms(...args),
+}));
+
 import { alarmService } from '../../services/alarmService';
 
 describe('alarmService', () => {
@@ -92,6 +106,13 @@ describe('alarmService', () => {
     mockStopAlarmSound.mockResolvedValue(undefined);
     mockPlayAlarmSound.mockResolvedValue(undefined);
     mockScheduleAlarmRepeatNotifications.mockResolvedValue(['repeat-1']);
+    // Default: AlarmKit unavailable (iOS 17〜25 / Android / 未ビルド) so the
+    // existing Notifee-only tests keep exercising the fallback path.
+    mockIsAlarmKitAvailable.mockReturnValue(false);
+    mockGetAuthorizationState.mockReturnValue('unsupported');
+    mockScheduleMainAlarm.mockResolvedValue('main-id');
+    mockScheduleBackupAlarms.mockResolvedValue(['backup-0', 'backup-1']);
+    mockCancelAllAlarms.mockReturnValue(0);
     await alarmService.initialize(uid);
     // The singleton's alarmState may have been left 'ringing'/'snoozed' by a
     // previous test - force it back to 'idle' before each test, then clear
@@ -211,6 +232,139 @@ describe('alarmService', () => {
       });
 
       expect(result).toBe(false);
+    });
+  });
+
+  describe('scheduleAlarm with AlarmKit (iOS 26以上・許可あり)', () => {
+    beforeEach(() => {
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('authorized');
+    });
+
+    it('schedules the main alarm + backups via AlarmKit and cancels any Notifee alarm notification (完了条件1)', async () => {
+      const result = await alarmService.scheduleAlarm({
+        alarmTime: '07:00',
+        alarmDays: [1, 2, 3, 4, 5],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          hour: 7,
+          minute: 0,
+          weekdays: [1, 2, 3, 4, 5],
+          soundName: 'alarm.caf',
+        })
+      );
+      expect(mockScheduleBackupAlarms).toHaveBeenCalledWith(
+        expect.objectContaining({ soundName: 'alarm.caf' })
+      );
+      // AlarmKit だけが鳴らす: Notifee のアラーム通知(本体・リングフィラー・
+      // 再通知・オフラインのバックアップ)は予約されない
+      expect(mockScheduleAlarmNotification).not.toHaveBeenCalled();
+      expect(mockCancelAllAlarmNotifications).toHaveBeenCalled();
+    });
+
+    it('falls back to Notifee and cancels any partial AlarmKit alarms when scheduling the main alarm fails (完了条件3・見逃しゼロ)', async () => {
+      mockScheduleMainAlarm.mockRejectedValueOnce(new Error('maximumLimitReached'));
+
+      const result = await alarmService.scheduleAlarm({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleAlarmNotification).toHaveBeenCalled();
+      expect(mockCancelAllAlarms).toHaveBeenCalled();
+    });
+
+    it('falls back to Notifee when scheduling the backup alarms fails (完了条件3・見逃しゼロ)', async () => {
+      mockScheduleBackupAlarms.mockRejectedValueOnce(new Error('maximumLimitReached'));
+
+      const result = await alarmService.scheduleAlarm({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleAlarmNotification).toHaveBeenCalled();
+      expect(mockCancelAllAlarms).toHaveBeenCalled();
+    });
+
+    it('falls back to Notifee and cancels the just-scheduled AlarmKit alarms when cancelling the Notifee alarm notification afterwards fails (見逃しゼロ)', async () => {
+      // AlarmKit 本体+予備は成功するが、その後の Notifee 側の取り消し
+      // (cancelAllAlarmNotifications)が失敗するケース。どちらかは必ず
+      // 鳴る状態を保つため、AlarmKit を取り消して Notifee に戻すことを確認する
+      mockCancelAllAlarmNotifications.mockRejectedValueOnce(new Error('notifee cancel error'));
+
+      const result = await alarmService.scheduleAlarm({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(result).toBe(true);
+      expect(mockScheduleMainAlarm).toHaveBeenCalled();
+      expect(mockScheduleBackupAlarms).toHaveBeenCalled();
+      // AlarmKit 側に残った今回分の予約(見逃し防止のため成功していた分)を取り消す
+      expect(mockCancelAllAlarms).toHaveBeenCalled();
+      // Notifee にフォールバックして必ず鳴らす
+      expect(mockScheduleAlarmNotification).toHaveBeenCalled();
+    });
+  });
+
+  describe('scheduleAlarm with AlarmKit unavailable/unauthorized (iOS 17〜25・未許可。完了条件2・3)', () => {
+    it.each([
+      [false, 'authorized'],
+      [true, 'denied'],
+      [true, 'notDetermined'],
+      [true, 'unsupported'],
+    ] as const)(
+      'uses Notifee only when isAvailable=%p authorizationState=%s',
+      async (available, authState) => {
+        mockIsAlarmKitAvailable.mockReturnValue(available);
+        mockGetAuthorizationState.mockReturnValue(authState);
+
+        const result = await alarmService.scheduleAlarm({
+          alarmTime: '07:00',
+          alarmDays: [1],
+          customAlarmSound: null,
+        });
+
+        expect(result).toBe(true);
+        expect(mockScheduleAlarmNotification).toHaveBeenCalled();
+        expect(mockScheduleMainAlarm).not.toHaveBeenCalled();
+        expect(mockScheduleBackupAlarms).not.toHaveBeenCalled();
+      }
+    );
+
+    it('cancels any leftover AlarmKit alarms when AlarmKit is available but not authorized', async () => {
+      mockIsAlarmKitAvailable.mockReturnValue(true);
+      mockGetAuthorizationState.mockReturnValue('denied');
+
+      await alarmService.scheduleAlarm({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(mockCancelAllAlarms).toHaveBeenCalled();
+    });
+
+    it('does not call the AlarmKit bridge at all when the native module is unavailable', async () => {
+      mockIsAlarmKitAvailable.mockReturnValue(false);
+      mockGetAuthorizationState.mockReturnValue('unsupported');
+
+      await alarmService.scheduleAlarm({
+        alarmTime: '07:00',
+        alarmDays: [1],
+        customAlarmSound: null,
+      });
+
+      expect(mockCancelAllAlarms).not.toHaveBeenCalled();
     });
   });
 
